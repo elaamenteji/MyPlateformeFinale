@@ -59,7 +59,7 @@ exports.login = async (req, res) => {
         email:                user.email,
         role:                 user.role,
         needsRecoverySetup,
-        must_change_password: user.must_change_password  // ✅
+        must_change_password: user.must_change_password,
       }
     });
   } catch (err) {
@@ -115,10 +115,13 @@ exports.changePassword = async (req, res) => {
     const ok = await bcrypt.compare(ancien, rows[0].mot_de_passe);
     if (!ok)
       return res.status(400).json({ success: false, message: 'Ancien password incorrect.' });
+    // ✅ Vérifier que le nouveau est différent de l'ancien
+    const samePassword = await bcrypt.compare(nouveau, rows[0].mot_de_passe);
+    if (samePassword)
+      return res.status(400).json({ success: false, message: 'Le nouveau mot de passe doit être différent de l\'ancien.' });
     const hash = await bcrypt.hash(nouveau, 12);
-    // ✅ Met must_change_password = false après changement
     await pool.query(
-      'UPDATE users SET mot_de_passe=$1, must_change_password=false WHERE id=$2',
+      'UPDATE users SET mot_de_passe=$1, must_change_password=false, recovery_key=NULL WHERE id=$2',
       [hash, req.user.id]
     );
     await log(req.user.id, 'password_change', req, 'Changement mot de passe');
@@ -195,6 +198,11 @@ exports.resetPasswordWithToken = async (req, res) => {
     }
     if (decoded.purpose !== 'reset_password')
       return res.status(401).json({ success: false, message: 'Token invalide.' });
+    // ✅ Vérifier que le nouveau est différent de l'ancien
+    const { rows } = await pool.query('SELECT mot_de_passe FROM users WHERE id=$1', [decoded.id]);
+    const samePassword = await bcrypt.compare(nouveau, rows[0].mot_de_passe);
+    if (samePassword)
+      return res.status(400).json({ success: false, message: 'Le nouveau mot de passe doit être différent de l\'ancien.' });
     const hash = await bcrypt.hash(nouveau, 12);
     await pool.query(
       `UPDATE users SET mot_de_passe = $1, reset_token = NULL, reset_token_expires = NULL WHERE id = $2`,
@@ -259,6 +267,10 @@ exports.resetPasswordViaEmail = async (req, res) => {
     if (!result.rows.length)
       return res.status(401).json({ success: false, message: 'Lien expiré ou invalide.' });
     const user = result.rows[0];
+    // ✅ Vérifier que le nouveau est différent de l'ancien
+    const samePassword = await bcrypt.compare(nouveau, user.mot_de_passe);
+    if (samePassword)
+      return res.status(400).json({ success: false, message: 'Le nouveau mot de passe doit être différent de l\'ancien.' });
     const hash = await bcrypt.hash(nouveau, 12);
     await pool.query(
       `UPDATE users SET mot_de_passe = $1, reset_token = NULL, reset_token_expires = NULL WHERE id = $2`,

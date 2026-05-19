@@ -1,3 +1,4 @@
+// frontend/src/pages/SetupRecoveryKey.jsx
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, CheckCircle, AlertTriangle } from 'lucide-react';
@@ -7,7 +8,6 @@ export default function SetupRecoveryKey() {
   const navigate = useNavigate();
   const [step, setStep] = useState('intro');
   const [recoveryCode, setRecoveryCode] = useState('');
-  const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -36,249 +36,226 @@ export default function SetupRecoveryKey() {
   };
 
   const handleConfirm = () => {
-    if (!confirmed) return;
     navigate('/admin');
   };
 
   return (
-    <div style={styles.page}>
-      <div style={styles.card}>
-
-        {/* Header */}
-        <div style={styles.header}>
-          <div style={styles.iconWrap}>
-            <ShieldCheck size={28} color="#3b5bdb" />
-          </div>
-          <h1 style={styles.title}>Configuration Recovery Key</h1>
-          <p style={styles.subtitle}>
-            Configurez votre code de secours avant d'accéder au dashboard.
-          </p>
+    <div style={{ display: 'flex', height: '100vh', width: '100%', fontFamily: "'Inter', sans-serif", overflow: 'hidden' }}>
+      
+      {/* ━━━━ PARTIE GAUCHE - FORMULAIRE ━━━━ */}
+      <div style={{ width: '38%', height: '100vh', display: 'flex', flexDirection: 'column', padding: '48px 56px', background: 'white' }}>
+        
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'auto' }}>
+          <img 
+            src="/logo_mitech.png" 
+            alt="Mitech" 
+            style={{ height: 44, objectFit: 'contain' }} 
+            onError={e => e.target.style.display = 'none'}
+          />
+          <span 
+            onClick={() => navigate('/')} 
+            style={{ fontSize: 12, color: '#94a3b8', cursor: 'pointer' }}
+          >
+            ← Retour à l'accueil
+          </span>
         </div>
 
-        {/* Step: intro — admin yekteb code mte3ou */}
-        {step === 'intro' && (
-          <div>
-            <div style={styles.infoBox}>
-              <AlertTriangle size={16} color="#e8590c" style={{ flexShrink: 0, marginTop: 2 }} />
-              <p style={styles.infoText}>
-                Choisissez un code à <strong>6 chiffres</strong> que vous allez mémoriser.
-                Il sera utilisé pour réinitialiser votre mot de passe en cas d'oubli.
-              </p>
-            </div>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          
+          <p style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8', letterSpacing: '0.15em', marginBottom: 10 }}>
+            MITECH TUNISIE
+          </p>
+          <h1 style={{ fontSize: 42, fontWeight: 300, color: '#0f172a', margin: '0 0 8px', lineHeight: 1.1 }}>
+            Configuration
+          </h1>
+          <p style={{ fontSize: 14, color: '#94a3b8', marginBottom: 32 }}>
+            Configurez votre code de secours avant d'accéder au dashboard.
+          </p>
 
-            <div style={{ marginBottom: '1.2rem' }}>
-              <label style={{ fontSize: '13px', color: '#475569', display: 'block', marginBottom: '8px' }}>
-                Votre code de récupération (6 chiffres)
-              </label>
-              <input
-                type="text"
-                placeholder="• • • • • •"
-                value={recoveryCode}
-                onChange={e => setRecoveryCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                maxLength={6}
+          {/* Step: intro */}
+          {step === 'intro' && (
+            <>
+              <div style={{
+                background: '#fffbeb',
+                border: '1px solid #fcd34d',
+                borderRadius: 10,
+                padding: '12px 14px',
+                display: 'flex',
+                gap: 10,
+                marginBottom: 24,
+              }}>
+                <AlertTriangle size={16} color="#d97706" style={{ flexShrink: 0, marginTop: 1 }} />
+                <p style={{ fontSize: 12, color: '#92400e', margin: 0, lineHeight: 1.5 }}>
+                  Choisissez un code à <strong>6 chiffres</strong>.
+                  Il sera utilisé pour réinitialiser votre mot de passe en cas d'oubli.
+                </p>
+              </div>
+
+              <div style={{ marginBottom: 24 }}>
+                <label style={{ fontSize: 13, color: '#475569', display: 'block', marginBottom: 8 }}>
+                  Votre code de récupération (6 chiffres)
+                </label>
+                <input
+                  type="text"
+                  placeholder="• • • • • •"
+                  value={recoveryCode}
+                  onChange={e => setRecoveryCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  maxLength={6}
+                  style={{
+                    width: '100%',
+                    padding: '14px 14px',
+                    border: '1.5px solid #cbd5e1',
+                    borderRadius: 12,
+                    fontSize: '28px',
+                    fontWeight: 700,
+                    letterSpacing: '0.3em',
+                    textAlign: 'center',
+                    outline: 'none',
+                    boxSizing: 'border-box',
+                    color: '#0f172a',
+                    background: '#f8fafc',
+                    fontFamily: 'monospace',
+                  }}
+                  autoFocus
+                />
+              </div>
+
+              {error && (
+                <div style={{
+                  background: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  borderRadius: 8,
+                  padding: '10px 14px',
+                  fontSize: 12,
+                  color: '#dc2626',
+                  marginBottom: 20,
+                  textAlign: 'center',
+                }}>
+                  {error}
+                </div>
+              )}
+
+              <button
+                onClick={handleSave}
+                disabled={loading || recoveryCode.length !== 6}
                 style={{
                   width: '100%',
-                  padding: '12px 14px',
-                  border: '1.5px solid #cbd5e1',
-                  borderRadius: '10px',
-                  fontSize: '2rem',
-                  fontWeight: 700,
-                  letterSpacing: '0.5em',
-                  textAlign: 'center',
-                  outline: 'none',
-                  boxSizing: 'border-box',
-                  color: '#1e293b',
-                  background: '#f8fafc'
+                  padding: '14px 0',
+                  background: loading || recoveryCode.length !== 6 ? '#94a3b8' : '#1a1f2c',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: 12,
+                  fontSize: 14,
+                  fontWeight: 600,
+                  letterSpacing: '0.05em',
+                  cursor: loading || recoveryCode.length !== 6 ? 'not-allowed' : 'pointer',
+                  opacity: loading || recoveryCode.length !== 6 ? 0.7 : 1,
+                  marginTop: 8,
                 }}
-              />
-            </div>
+              >
+                {loading ? 'Enregistrement...' : 'Enregistrer mon code →'}
+              </button>
+            </>
+          )}
 
-            {error && <p style={styles.error}>{error}</p>}
-
-            <button
-              onClick={handleSave}
-              disabled={loading || recoveryCode.length !== 6}
-              style={{
-                ...styles.btnPrimary,
-                opacity: recoveryCode.length === 6 ? 1 : 0.4,
-                cursor: recoveryCode.length === 6 ? 'pointer' : 'not-allowed'
-              }}
-            >
-              {loading ? 'Enregistrement...' : 'Enregistrer mon code →'}
-            </button>
-          </div>
-        )}
-
-        {/* Step: show — confirmation */}
-        {step === 'show' && (
-          <div>
-            <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-              <CheckCircle size={52} color="#16a34a" />
-              <p style={{ fontSize: '1.1rem', fontWeight: 600, color: '#16a34a', margin: '0.8rem 0 0.4rem' }}>
+          {/* Step: show - confirmation */}
+          {step === 'show' && (
+            <div style={{ textAlign: 'center' }}>
+              <div style={{
+                width: 64,
+                height: 64,
+                borderRadius: '50%',
+                background: '#f0fdf4',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 1rem',
+              }}>
+                <CheckCircle size={32} color="#16a34a" />
+              </div>
+              <p style={{ fontSize: 18, fontWeight: 600, color: '#16a34a', margin: '0 0 8px' }}>
                 Code enregistré avec succès !
               </p>
-              <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>
+              <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px' }}>
                 Votre code :
               </p>
-              <div style={styles.codeBox}>
+              <div style={{
+                display: 'flex',
+                justifyContent: 'center',
+                gap: 10,
+                marginBottom: 24,
+              }}>
                 {recoveryCode.split('').map((digit, i) => (
-                  <span key={i} style={styles.digit}>{digit}</span>
+                  <span key={i} style={{
+                    width: 50,
+                    height: 60,
+                    background: '#f1f5f9',
+                    border: '1.5px solid #e2e8f0',
+                    borderRadius: 12,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 24,
+                    fontWeight: 700,
+                    color: '#0f172a',
+                  }}>
+                    {digit}
+                  </span>
                 ))}
               </div>
+
+              <button
+                onClick={handleConfirm}
+                style={{
+                  width: '100%',
+                  padding: '14px 0',
+                  background: '#1a1f2c',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: 12,
+                  fontSize: 14,
+                  fontWeight: 600,
+                  letterSpacing: '0.05em',
+                  cursor: 'pointer',
+                }}
+              >
+                Accéder au Dashboard
+              </button>
             </div>
+          )}
 
-            <div style={styles.warningBox}>
-              <AlertTriangle size={15} color="#e8590c" style={{ flexShrink: 0, marginTop: 2 }} />
-              <p style={styles.warningText}>
-                Mémorisez bien ce code. Si vous le perdez, seul le DBA pourra vous débloquer.
-              </p>
-            </div>
+        </div>
 
-            <label style={styles.checkLabel}>
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={e => setConfirmed(e.target.checked)}
-                style={{ marginRight: 8, accentColor: '#3b5bdb' }}
-              />
-              J'ai mémorisé mon code de récupération.
-            </label>
+        {/* Footer */}
+        <div style={{ marginTop: 'auto' }}>
+          <p style={{ fontSize: 11, color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="16" r="1"/>
+              <rect x="3" y="10" width="18" height="12" rx="2"/>
+              <path d="M7 10V7a5 5 0 0 1 10 0v3"/>
+            </svg>
+            Connexion sécurisée · © 2026 Mitech Tunisie
+          </p>
+        </div>
+      </div>
 
-            <button
-              onClick={handleConfirm}
-              disabled={!confirmed}
-              style={{
-                ...styles.btnPrimary,
-                opacity: confirmed ? 1 : 0.4,
-                cursor: confirmed ? 'pointer' : 'not-allowed',
-                marginTop: '1rem'
-              }}
-            >
-              Accéder au Dashboard
-            </button>
-          </div>
-        )}
-
+      {/* ━━━━ PARTIE DROITE - PHOTO ━━━━ */}
+      <div style={{ width: '62%', height: '100vh', position: 'relative', overflow: 'hidden' }}>
+        <img 
+          src="/car_interior1.jpg" 
+          alt="Mitech" 
+          style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }} 
+        />
+        <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.18)' }} />
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 56px 52px' }}>
+          <h2 style={{ fontSize: 40, fontWeight: 500, color: 'white', margin: '0 0 12px', lineHeight: 1.2 }}>
+            Excellence &amp; Précision
+          </h2>
+          <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.7)', fontWeight: 300, maxWidth: 420, margin: 0 }}>
+            Plateforme de gestion intégrée pour les équipes Mitech Tunisie.
+          </p>
+        </div>
       </div>
     </div>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: '100vh',
-    background: '#f1f5f9',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '2rem',
-    fontFamily: 'Segoe UI, sans-serif',
-  },
-  card: {
-    background: '#ffffff',
-    borderRadius: '16px',
-    boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
-    padding: '2.5rem',
-    width: '100%',
-    maxWidth: '440px',
-  },
-  header: {
-    textAlign: 'center',
-    marginBottom: '2rem',
-  },
-  iconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: '50%',
-    background: '#eef2ff',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    margin: '0 auto 1rem',
-  },
-  title: {
-    fontSize: '1.3rem',
-    fontWeight: 600,
-    color: '#1e293b',
-    margin: '0 0 0.5rem',
-  },
-  subtitle: {
-    fontSize: '0.9rem',
-    color: '#64748b',
-    margin: 0,
-  },
-  infoBox: {
-    background: '#fff7ed',
-    border: '1px solid #fed7aa',
-    borderRadius: '10px',
-    padding: '0.9rem 1rem',
-    display: 'flex',
-    gap: '0.6rem',
-    marginBottom: '1.5rem',
-  },
-  infoText: {
-    fontSize: '0.85rem',
-    color: '#9a3412',
-    margin: 0,
-    lineHeight: 1.6,
-  },
-  warningBox: {
-    background: '#fff7ed',
-    border: '1px solid #fed7aa',
-    borderRadius: '10px',
-    padding: '0.8rem 1rem',
-    display: 'flex',
-    gap: '0.6rem',
-    margin: '1.2rem 0',
-  },
-  warningText: {
-    fontSize: '0.82rem',
-    color: '#9a3412',
-    margin: 0,
-    lineHeight: 1.5,
-  },
-  codeBox: {
-    display: 'flex',
-    justifyContent: 'center',
-    gap: '10px',
-    margin: '0.8rem 0',
-  },
-  digit: {
-    width: 48,
-    height: 56,
-    background: '#f1f5f9',
-    border: '1.5px solid #cbd5e1',
-    borderRadius: '10px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontSize: '1.6rem',
-    fontWeight: 700,
-    color: '#1e293b',
-  },
-  btnPrimary: {
-    width: '100%',
-    padding: '0.75rem',
-    background: '#3b5bdb',
-    color: '#fff',
-    border: 'none',
-    borderRadius: '10px',
-    fontSize: '0.95rem',
-    fontWeight: 600,
-    cursor: 'pointer',
-  },
-  checkLabel: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    fontSize: '0.85rem',
-    color: '#475569',
-    cursor: 'pointer',
-    lineHeight: 1.5,
-  },
-  error: {
-    color: '#dc2626',
-    fontSize: '0.85rem',
-    marginBottom: '1rem',
-    textAlign: 'center',
-  },
-};

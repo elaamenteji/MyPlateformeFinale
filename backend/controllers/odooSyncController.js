@@ -45,6 +45,8 @@ const getOdooContacts = async (req, res) => {
       [['is_company', '=', false], ['email', '!=', false]],
       ['id', 'name', 'email', 'phone', 'mobile', 'function', 'company_id']);
 
+    console.log('Total contacts Odoo:', contacts.length);
+    console.log('Emails:', contacts.map(c => c.email));
     // Filter — na7i eli déjà 3andhom compte fil plateforme
     const existingResult = await pool.query(`SELECT email, odoo_id FROM users`);
     const emailSet  = new Set(existingResult.rows.map(r => r.email.toLowerCase()));
@@ -128,7 +130,7 @@ const createFromOdoo = async (req, res) => {
 
     res.json({
       success: true,
-      message: `✅ Compte créé pour ${prenom} ${nom}. Email envoyé à ${email}`,
+      message: ` Compte créé pour ${prenom} ${nom}. Email envoyé à ${email}`,
       data: newUser,
     });
 

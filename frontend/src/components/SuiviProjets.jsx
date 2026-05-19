@@ -10,40 +10,51 @@ import {
 
 const API = "http://localhost:5000";
 
-// ── Odoo 17 Modern Palette ────────────────────────────────────
-const P = {
-  teal:      "#00A09D", tealBg:   "#E6F7F7", tealBd:   "#99DDD9",
-  green:     "#17A84A", greenBg:  "#E8F7EE", greenBd:  "#8DD5A8",
-  amber:     "#F59E0B", amberBg:  "#FEF3C7", amberBd:  "#FCD34D",
-  red:       "#E8454A", redBg:    "#FDECEC", redBd:    "#F9A8A8",
-  indigo:    "#6366F1", indigoBg: "#EEF2FF", indigoBd: "#C7D2FE",
-  txt:       "#1F2937", txtMid:   "#6B7280", txtMute:  "#9CA3AF",
-  border:    "#E5E7EB", bg:       "#F9FAFB", surface:  "#FFFFFF",
-  shadow:    "0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)",
+// ── Design Tokens (IDENTIQUE à l'admin) ──────────────────────────────────────────────
+const C = {
+  bg:          '#f6f8ff',
+  surface:     '#ffffff',
+  surfaceAlt:  '#f8faff',
+  border:      '#e8ecf8',
+  borderXs:    '#f0f3ff',
+  txt:         '#0d1033',
+  txtMid:      '#4b5280',
+  txtMute:     '#9399b8',
+  accent:      '#6366f1',
+  accentLight: '#818cf8',
+  accentGlow:  'rgba(99,102,241,0.15)',
+  green:       '#10b981', greenBg: '#ecfdf5', greenBd: '#a7f3d0',
+  amber:       '#f59e0b', amberBg: '#fffbeb', amberBd: '#fcd34d',
+  red:         '#ef4444', redBg:   '#fef2f2', redBd:   '#fecaca',
+  blue:        '#3b82f6', blueBg:  '#eff6ff', blueBd:  '#bfdbfe',
+  purple:      '#8b5cf6', purpleBg:'#f5f3ff', purpleBd:'#ddd6fe',
+  teal:        '#14b8a6', tealBg:  '#f0fdfa', tealBd:  '#99f6e4',
+  shadow:      '0 1px 3px rgba(13,16,51,0.06), 0 1px 2px rgba(13,16,51,0.04)',
+  shadowMd:    '0 4px 16px rgba(13,16,51,0.08)',
 };
 
 const STATUS_CONFIG = {
-  on_track:  { label: "En cours",  color: P.teal,  bg: P.tealBg,  border: P.tealBd,  dot: P.teal,  icon: <CircleDot size={12}/>     },
-  at_risk:   { label: "À risque",  color: P.amber, bg: P.amberBg, border: P.amberBd, dot: P.amber, icon: <AlertTriangle size={12}/> },
-  off_track: { label: "En retard", color: P.red,   bg: P.redBg,   border: P.redBd,   dot: P.red,   icon: <Ban size={12}/>           },
-  done:      { label: "Terminé",   color: P.green, bg: P.greenBg, border: P.greenBd, dot: P.green, icon: <CheckCircle2 size={12}/>  },
+  on_track:  { label: "En cours",  color: C.teal,  bg: C.tealBg,  border: C.tealBd,  icon: <CircleDot size={12} color={C.teal} />     },
+  at_risk:   { label: "À risque",  color: C.amber, bg: C.amberBg, border: C.amberBd, icon: <AlertTriangle size={12} color={C.amber} /> },
+  off_track: { label: "En retard", color: C.red,   bg: C.redBg,   border: C.redBd,   icon: <Ban size={12} color={C.red} />           },
+  done:      { label: "Terminé",   color: C.green, bg: C.greenBg, border: C.greenBd, icon: <CheckCircle2 size={12} color={C.green} />  },
 };
 
 const STAGE_CONFIG = {
-  "In Progress": { label: "En cours", color: P.teal,  bg: P.tealBg,  border: P.tealBd,  icon: <CircleDot size={11}/>    },
-  "Done":        { label: "Terminé",  color: P.green, bg: P.greenBg, border: P.greenBd, icon: <CheckCircle2 size={11}/> },
-  "Cancelled":   { label: "Annulé",   color: P.red,   bg: P.redBg,   border: P.redBd,   icon: <Ban size={11}/>          },
+  "In Progress": { label: "En cours", color: C.teal,  bg: C.tealBg,  border: C.tealBd,  icon: <CircleDot size={11} color={C.teal} />    },
+  "Done":        { label: "Terminé",  color: C.green, bg: C.greenBg, border: C.greenBd, icon: <CheckCircle2 size={11} color={C.green} /> },
+  "Cancelled":   { label: "Annulé",   color: C.red,   bg: C.redBg,   border: C.redBd,   icon: <Ban size={11} color={C.red} />           },
 };
 
 const KANBAN_CONFIG = {
-  normal:  { label: "Normal",  color: P.teal,  bg: P.tealBg  },
-  done:    { label: "Prêt",    color: P.green, bg: P.greenBg },
-  blocked: { label: "Bloqué",  color: P.red,   bg: P.redBg   },
+  normal:  { label: "Normal",  color: C.teal,  bg: C.tealBg  },
+  done:    { label: "Prêt",    color: C.green, bg: C.greenBg },
+  blocked: { label: "Bloqué",  color: C.red,   bg: C.redBg   },
 };
 
 function Badge({ config, small }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: small ? "2px 8px" : "2px 9px", borderRadius: 20, fontSize: 10, fontWeight: 500, background: config.bg, color: config.color, border: `1px solid ${config.border}`, flexShrink: 0 }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: small ? "2px 8px" : "3px 12px", borderRadius: 20, fontSize: 10, fontWeight: 600, background: config.bg, color: config.color, border: `1px solid ${config.border}`, flexShrink: 0 }}>
       {config.icon} {config.label}
     </span>
   );
@@ -51,26 +62,26 @@ function Badge({ config, small }) {
 
 function KpiCard({ label, value, color, bg, border, icon, sub }) {
   return (
-    <div style={{ background: bg, borderRadius: 12, padding: "14px 16px", border: `1px solid ${border}`, boxShadow: P.shadow }}>
-      <div style={{ width: 32, height: 32, borderRadius: 8, background: P.surface, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 10, boxShadow: P.shadow }}>
+    <div style={{ background: `linear-gradient(135deg, ${color}15, ${bg})`, borderRadius: 16, padding: "16px 18px", border: `1px solid ${border}`, boxShadow: C.shadow, transition: 'all 0.15s' }}>
+      <div style={{ width: 40, height: 40, borderRadius: 12, background: C.surface, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12, boxShadow: C.shadow }}>
         {icon}
       </div>
-      <div style={{ fontSize: 26, fontWeight: 700, color, lineHeight: 1, marginBottom: 3 }}>{value}</div>
+      <div style={{ fontSize: 28, fontWeight: 800, color, lineHeight: 1, marginBottom: 4 }}>{value}</div>
       <div style={{ fontSize: 11, fontWeight: 600, color, marginBottom: sub ? 2 : 0 }}>{label}</div>
-      {sub && <div style={{ fontSize: 10, color, opacity: 0.65 }}>{sub}</div>}
+      {sub && <div style={{ fontSize: 10, color, opacity: 0.7 }}>{sub}</div>}
     </div>
   );
 }
 
 function ProgressRing({ pct, size = 48, stroke = 5 }) {
-  const r    = (size - stroke) / 2;
+  const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const dash = (pct / 100) * circ;
-  const color = pct === 100 ? P.green : pct >= 60 ? P.teal : pct >= 30 ? P.amber : P.red;
+  const color = pct === 100 ? C.green : pct >= 60 ? C.teal : pct >= 30 ? C.amber : C.red;
   return (
     <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
-        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={P.border} strokeWidth={stroke} />
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={C.border} strokeWidth={stroke} />
         <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={stroke}
           strokeDasharray={`${dash} ${circ - dash}`} strokeLinecap="round" />
       </svg>
@@ -88,34 +99,34 @@ function TaskKanban({ tasks }) {
     { key: "Cancelled",   ...STAGE_CONFIG["Cancelled"]   },
   ];
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
       {cols.map(col => {
         const colTasks = tasks.filter(t => t.stage_id === col.key);
         return (
-          <div key={col.key} style={{ background: col.bg, borderRadius: 10, padding: "10px 12px", border: `1px solid ${col.border}` }}>
+          <div key={col.key} style={{ background: col.bg, borderRadius: 12, padding: "10px 12px", border: `1px solid ${col.border}` }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
               <span style={{ fontSize: 11, fontWeight: 600, color: col.color }}>{col.label}</span>
-              <span style={{ fontSize: 12, fontWeight: 700, color: col.color, background: P.surface, width: 22, height: 22, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${col.border}` }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: col.color, background: C.surface, width: 24, height: 24, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${col.border}` }}>
                 {colTasks.length}
               </span>
             </div>
             {colTasks.map((t, i) => {
               const isOverdue = t.date_deadline && new Date(t.date_deadline) < new Date() && t.stage_id !== "Done";
-              const kanban    = KANBAN_CONFIG[t.kanban_state] || KANBAN_CONFIG.normal;
+              const kanban = KANBAN_CONFIG[t.kanban_state] || KANBAN_CONFIG.normal;
               return (
-                <div key={i} style={{ background: P.surface, borderRadius: 8, padding: "8px 10px", marginBottom: 6, border: `1px solid ${col.border}`, boxShadow: P.shadow }}>
-                  <div style={{ fontSize: 11, fontWeight: 500, color: P.txt, marginBottom: 4, lineHeight: 1.4 }}>
-                    {t.priority === "1" && <span style={{ color: P.amber, marginRight: 3 }}>★</span>}
+                <div key={i} style={{ background: C.surface, borderRadius: 10, padding: "8px 10px", marginBottom: 8, border: `1px solid ${col.border}`, boxShadow: C.shadow }}>
+                  <div style={{ fontSize: 11, fontWeight: 500, color: C.txt, marginBottom: 4, lineHeight: 1.4 }}>
+                    {t.priority === "1" && <span style={{ color: C.amber, marginRight: 3 }}>★</span>}
                     {t.name}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
                     {t.date_deadline && (
-                      <span style={{ fontSize: 9, color: isOverdue ? P.red : P.txtMute, display: "flex", alignItems: "center", gap: 2 }}>
+                      <span style={{ fontSize: 9, color: isOverdue ? C.red : C.txtMute, display: "flex", alignItems: "center", gap: 2 }}>
                         <Clock size={9} />
                         {new Date(t.date_deadline).toLocaleDateString("fr-TN", { day: "2-digit", month: "short" })}
                       </span>
                     )}
-                    <span style={{ fontSize: 9, fontWeight: 500, color: kanban.color, background: kanban.bg, padding: "1px 6px", borderRadius: 8 }}>
+                    <span style={{ fontSize: 9, fontWeight: 600, color: kanban.color, background: kanban.bg, padding: "2px 6px", borderRadius: 8 }}>
                       {kanban.label}
                     </span>
                   </div>
@@ -133,23 +144,23 @@ function TaskKanban({ tasks }) {
 }
 
 function ProjetCard({ projet }) {
-  const [expanded, setExpanded]       = useState(false);
-  const [tasks, setTasks]             = useState([]);
+  const [expanded, setExpanded] = useState(false);
+  const [tasks, setTasks] = useState([]);
   const [loadingTasks, setLoadingTasks] = useState(false);
-  const [vue, setVue]                 = useState("kanban");
+  const [vue, setVue] = useState("kanban");
   const { token } = useAuth();
 
   const statusCfg = STATUS_CONFIG[projet.last_update_status] || STATUS_CONFIG.on_track;
-  const doneTasks  = tasks.filter(t => t.stage_id === "Done").length;
+  const doneTasks = tasks.filter(t => t.stage_id === "Done").length;
   const totalTasks = tasks.length;
-  const pct        = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
-  const blocked    = tasks.filter(t => t.kanban_state === "blocked").length;
+  const pct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+  const blocked = tasks.filter(t => t.kanban_state === "blocked").length;
 
-  const today     = new Date();
+  const today = new Date();
   const dateStart = projet.date_start ? new Date(projet.date_start) : null;
-  const dateFin   = projet.date_fin   ? new Date(projet.date_fin)   : null;
-  const isLate    = dateFin && dateFin < today && projet.last_update_status !== "done";
-  const daysLeft  = dateFin ? Math.ceil((dateFin - today) / 86400000) : null;
+  const dateFin = projet.date_fin ? new Date(projet.date_fin) : null;
+  const isLate = dateFin && dateFin < today && projet.last_update_status !== "done";
+  const daysLeft = dateFin ? Math.ceil((dateFin - today) / 86400000) : null;
 
   const timelinePct = () => {
     if (!dateStart || !dateFin) return 0;
@@ -169,68 +180,70 @@ function ProjetCard({ projet }) {
   };
 
   return (
-    <div style={{ background: P.surface, borderRadius: 12, border: `1px solid ${P.border}`, borderLeft: `3px solid ${statusCfg.dot}`, marginBottom: 10, overflow: "hidden", boxShadow: P.shadow }}>
+    <div style={{ background: C.surface, borderRadius: 16, border: `1px solid ${C.border}`, borderLeft: `4px solid ${statusCfg.color}`, marginBottom: 12, overflow: "hidden", boxShadow: C.shadow, transition: 'all 0.15s' }}>
       {/* Header */}
-      <div style={{ padding: "14px 18px" }}>
+      <div style={{ padding: "16px 20px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-              <div style={{ width: 28, height: 28, borderRadius: 7, background: statusCfg.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <div style={{ width: 32, height: 32, borderRadius: 10, background: statusCfg.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 <FolderKanban size={14} color={statusCfg.color} />
               </div>
-              <h3 style={{ fontSize: 13, fontWeight: 600, margin: 0, color: P.txt, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <h3 style={{ fontSize: 13, fontWeight: 600, margin: 0, color: C.txt, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {projet.name}
               </h3>
               {projet.priority === "1" && (
-                <span style={{ fontSize: 10, color: P.amber, background: P.amberBg, padding: "1px 7px", borderRadius: 10, fontWeight: 500, flexShrink: 0, border: `1px solid ${P.amberBd}` }}>★ Urgent</span>
+                <span style={{ fontSize: 10, color: C.amber, background: C.amberBg, padding: "2px 8px", borderRadius: 10, fontWeight: 600, flexShrink: 0, border: `1px solid ${C.amberBd}` }}>
+                  <Star size={10} style={{ display: 'inline', marginRight: 3 }} /> Urgent
+                </span>
               )}
             </div>
 
             {projet.description && (
-              <p style={{ fontSize: 11.5, color: P.txtMid, margin: "0 0 8px 36px", lineHeight: 1.5 }}>{projet.description}</p>
+              <p style={{ fontSize: 11.5, color: C.txtMid, margin: "0 0 10px 40px", lineHeight: 1.5 }}>{projet.description}</p>
             )}
 
-            <div style={{ marginLeft: 36 }}>
-              <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 8 }}>
+            <div style={{ marginLeft: 40 }}>
+              <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 8 }}>
                 {dateStart && (
-                  <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: P.txtMid }}>
-                    <Calendar size={10} color={P.teal} />
+                  <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: C.txtMid }}>
+                    <Calendar size={10} color={C.teal} />
                     Début: {dateStart.toLocaleDateString("fr-TN", { day: "2-digit", month: "short", year: "numeric" })}
                   </span>
                 )}
                 {dateFin && (
-                  <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: isLate ? P.red : P.txtMid }}>
-                    <Calendar size={10} color={isLate ? P.red : P.teal} />
+                  <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: isLate ? C.red : C.txtMid }}>
+                    <Calendar size={10} color={isLate ? C.red : C.teal} />
                     Fin: {dateFin.toLocaleDateString("fr-TN", { day: "2-digit", month: "short", year: "numeric" })}
                     {daysLeft !== null && !isLate && daysLeft > 0 && (
-                      <span style={{ color: daysLeft <= 30 ? P.amber : P.txtMute, fontSize: 10, marginLeft: 3 }}>J-{daysLeft}</span>
+                      <span style={{ color: daysLeft <= 30 ? C.amber : C.txtMute, fontSize: 10, marginLeft: 3 }}>J-{daysLeft}</span>
                     )}
-                    {isLate && <span style={{ color: P.red, fontSize: 10, fontWeight: 600, marginLeft: 3 }}>· En retard!</span>}
+                    {isLate && <span style={{ color: C.red, fontSize: 10, fontWeight: 600, marginLeft: 3 }}>· En retard!</span>}
                   </span>
                 )}
               </div>
               {dateStart && dateFin && (
                 <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, color: P.txtMute, marginBottom: 3 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, color: C.txtMute, marginBottom: 3 }}>
                     <span>{dateStart.toLocaleDateString("fr-TN", { month: "short", year: "2-digit" })}</span>
-                    <span style={{ color: isLate ? P.red : P.teal, fontWeight: 600 }}>{timelinePct()}% écoulé</span>
+                    <span style={{ color: isLate ? C.red : C.teal, fontWeight: 600 }}>{timelinePct()}% écoulé</span>
                     <span>{dateFin.toLocaleDateString("fr-TN", { month: "short", year: "2-digit" })}</span>
                   </div>
-                  <div style={{ height: 5, borderRadius: 4, background: P.border, overflow: "hidden" }}>
-                    <div style={{ width: `${timelinePct()}%`, height: "100%", background: isLate ? P.red : P.teal, borderRadius: 4, transition: "width 0.6s ease" }} />
+                  <div style={{ height: 6, borderRadius: 4, background: C.border, overflow: "hidden" }}>
+                    <div style={{ width: `${timelinePct()}%`, height: "100%", background: isLate ? C.red : C.teal, borderRadius: 4, transition: "width 0.6s ease" }} />
                   </div>
                 </div>
               )}
             </div>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8, flexShrink: 0 }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10, flexShrink: 0 }}>
             <Badge config={statusCfg} />
             {parseInt(projet.total_tasks) > 0 && (
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <ProgressRing pct={Math.round((parseInt(projet.done_tasks||0)/parseInt(projet.total_tasks))*100)} />
-                <div style={{ fontSize: 10, color: P.txtMid, textAlign: "right" }}>
-                  <div style={{ fontWeight: 600, color: P.txt }}>{projet.done_tasks||0}/{projet.total_tasks}</div>
+                <div style={{ fontSize: 10, color: C.txtMid, textAlign: "right" }}>
+                  <div style={{ fontWeight: 600, color: C.txt }}>{projet.done_tasks||0}/{projet.total_tasks}</div>
                   <div>tâches</div>
                 </div>
               </div>
@@ -241,14 +254,14 @@ function ProjetCard({ projet }) {
 
       {/* Stats bar */}
       {parseInt(projet.total_tasks) > 0 && (
-        <div style={{ display: "flex", borderTop: `1px solid ${P.border}`, borderBottom: `1px solid ${P.border}` }}>
+        <div style={{ display: "flex", borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}` }}>
           {[
-            { label: "En cours",    value: parseInt(projet.total_tasks||0) - parseInt(projet.done_tasks||0), color: P.teal,   bg: P.tealBg   },
-            { label: "Terminées",   value: parseInt(projet.done_tasks||0),                                   color: P.green,  bg: P.greenBg  },
-            { label: "Progression", value: `${Math.round((parseInt(projet.done_tasks||0)/parseInt(projet.total_tasks))*100)}%`, color: P.indigo, bg: P.indigoBg },
+            { label: "En cours", value: parseInt(projet.total_tasks||0) - parseInt(projet.done_tasks||0), color: C.teal, bg: C.tealBg },
+            { label: "Terminées", value: parseInt(projet.done_tasks||0), color: C.green, bg: C.greenBg },
+            { label: "Progression", value: `${Math.round((parseInt(projet.done_tasks||0)/parseInt(projet.total_tasks))*100)}%`, color: C.accent, bg: C.accentGlow },
           ].map((s, i) => (
-            <div key={i} style={{ flex: 1, padding: "7px 10px", textAlign: "center", background: s.bg, borderRight: i < 2 ? `1px solid ${P.surface}` : "none" }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: s.color, lineHeight: 1 }}>{s.value}</div>
+            <div key={i} style={{ flex: 1, padding: "8px 12px", textAlign: "center", background: s.bg, borderRight: i < 2 ? `1px solid ${C.surface}` : "none" }}>
+              <div style={{ fontSize: 16, fontWeight: 700, color: s.color, lineHeight: 1 }}>{s.value}</div>
               <div style={{ fontSize: 9, color: s.color, opacity: 0.8, marginTop: 2 }}>{s.label}</div>
             </div>
           ))}
@@ -256,52 +269,54 @@ function ProjetCard({ projet }) {
       )}
 
       {/* Footer */}
-      <div style={{ padding: "8px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", background: P.bg }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <ClipboardList size={11} color={P.txtMute} />
-          <span style={{ fontSize: 11, color: P.txtMid }}>{expanded && totalTasks > 0 ? `${doneTasks}/${totalTasks} terminées` : "Tâches du projet"}</span>
-          {blocked > 0 && <span style={{ fontSize: 10, color: P.red, background: P.redBg, padding: "1px 6px", borderRadius: 8, fontWeight: 500, border: `1px solid ${P.redBd}` }}>{blocked} bloquée{blocked > 1 ? "s" : ""}</span>}
+      <div style={{ padding: "10px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", background: C.surfaceAlt }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <ClipboardList size={12} color={C.txtMute} />
+          <span style={{ fontSize: 11, color: C.txtMid }}>{expanded && totalTasks > 0 ? `${doneTasks}/${totalTasks} terminées` : "Tâches du projet"}</span>
+          {blocked > 0 && <span style={{ fontSize: 10, color: C.red, background: C.redBg, padding: "2px 8px", borderRadius: 8, fontWeight: 600, border: `1px solid ${C.redBd}` }}>{blocked} bloquée{blocked > 1 ? "s" : ""}</span>}
         </div>
-        <button onClick={fetchTasks} style={{ display: "flex", alignItems: "center", gap: 5, padding: "5px 12px", fontSize: 11, fontWeight: 500, border: `1px solid ${P.border}`, borderRadius: 8, background: P.surface, color: P.txtMid, cursor: "pointer" }}>
-          {loadingTasks ? <Loader2 size={11} style={{ animation: "spin 1s linear infinite" }} /> : expanded ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
+        <button onClick={fetchTasks} style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 14px", fontSize: 11, fontWeight: 500, border: `1.5px solid ${C.border}`, borderRadius: 10, background: C.surface, color: C.txtMid, cursor: "pointer", transition: 'all 0.15s' }}
+          onMouseEnter={e => { e.currentTarget.style.background = C.accentGlow; e.currentTarget.style.borderColor = C.accentLight; e.currentTarget.style.color = C.accent; }}
+          onMouseLeave={e => { e.currentTarget.style.background = C.surface; e.currentTarget.style.borderColor = C.border; e.currentTarget.style.color = C.txtMid; }}>
+          {loadingTasks ? <Loader2 size={12} style={{ animation: "spin 1s linear infinite" }} /> : expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           {expanded ? "Masquer" : "Voir tâches"}
         </button>
       </div>
 
       {/* Tâches */}
       {expanded && !loadingTasks && (
-        <div style={{ padding: "12px 14px", borderTop: `1px solid ${P.border}` }}>
-          <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+        <div style={{ padding: "14px 18px", borderTop: `1px solid ${C.border}` }}>
+          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
             {[{ key: "kanban", label: "Kanban" }, { key: "liste", label: "Liste" }].map(v => (
-              <button key={v.key} onClick={() => setVue(v.key)} style={{ padding: "3px 10px", fontSize: 11, borderRadius: 6, border: `1px solid ${vue === v.key ? P.teal : P.border}`, background: vue === v.key ? P.tealBg : P.surface, color: vue === v.key ? P.teal : P.txtMid, cursor: "pointer", fontWeight: vue === v.key ? 600 : 400 }}>
+              <button key={v.key} onClick={() => setVue(v.key)} style={{ padding: "4px 12px", fontSize: 11, borderRadius: 8, border: `1.5px solid ${vue === v.key ? C.accent : C.border}`, background: vue === v.key ? C.accentGlow : C.surface, color: vue === v.key ? C.accent : C.txtMid, cursor: "pointer", fontWeight: vue === v.key ? 600 : 500 }}>
                 {v.label}
               </button>
             ))}
           </div>
           {tasks.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "16px 0", color: P.txtMute, fontSize: 12 }}>Aucune tâche.</div>
+            <div style={{ textAlign: "center", padding: "20px 0", color: C.txtMute, fontSize: 12 }}>Aucune tâche.</div>
           ) : vue === "kanban" ? <TaskKanban tasks={tasks} /> : (
             tasks.map((t, i) => {
-              const stage   = STAGE_CONFIG[t.stage_id] || STAGE_CONFIG["In Progress"];
+              const stage = STAGE_CONFIG[t.stage_id] || STAGE_CONFIG["In Progress"];
               const isOverdue = t.date_deadline && new Date(t.date_deadline) < new Date() && t.stage_id !== "Done";
-              const kanban  = KANBAN_CONFIG[t.kanban_state] || KANBAN_CONFIG.normal;
+              const kanban = KANBAN_CONFIG[t.kanban_state] || KANBAN_CONFIG.normal;
               return (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: `1px solid ${P.border}` }}>
-                  <div style={{ width: 26, height: 26, borderRadius: 7, background: stage.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, color: stage.color }}>{stage.icon}</div>
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: `1px solid ${C.borderXs}` }}>
+                  <div style={{ width: 28, height: 28, borderRadius: 8, background: stage.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, color: stage.color }}>{stage.icon}</div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 12, fontWeight: 500, color: P.txt, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {t.priority === "1" && <span style={{ color: P.amber, marginRight: 3 }}>★</span>}
+                    <div style={{ fontSize: 12, fontWeight: 500, color: C.txt, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {t.priority === "1" && <span style={{ color: C.amber, marginRight: 3 }}>★</span>}
                       {t.name}
                     </div>
                     {t.date_deadline && (
-                      <div style={{ fontSize: 10, color: isOverdue ? P.red : P.txtMute, display: "flex", alignItems: "center", gap: 3, marginTop: 2 }}>
+                      <div style={{ fontSize: 10, color: isOverdue ? C.red : C.txtMute, display: "flex", alignItems: "center", gap: 3, marginTop: 2 }}>
                         <Clock size={9} /> {isOverdue ? "En retard · " : ""}
                         {new Date(t.date_deadline).toLocaleDateString("fr-TN", { day: "2-digit", month: "short", year: "numeric" })}
                       </div>
                     )}
                   </div>
-                  <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
-                    <span style={{ fontSize: 10, color: kanban.color, background: kanban.bg, padding: "2px 7px", borderRadius: 8, fontWeight: 500 }}>{kanban.label}</span>
+                  <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                    <span style={{ fontSize: 10, fontWeight: 600, color: kanban.color, background: kanban.bg, padding: "2px 8px", borderRadius: 8 }}>{kanban.label}</span>
                     <Badge config={stage} small />
                   </div>
                 </div>
@@ -319,8 +334,8 @@ export default function SuiviProjets() {
   const { token } = useAuth();
   const [projets, setProjets] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState(null);
-  const [filtre, setFiltre]   = useState("tous");
+  const [error, setError] = useState(null);
+  const [filtre, setFiltre] = useState("tous");
 
   useEffect(() => {
     const fetchProjets = async () => {
@@ -352,35 +367,35 @@ export default function SuiviProjets() {
   const projetsFiltres = filtre === "tous" ? projets : projets.filter(p => p.last_update_status === filtre);
 
   if (loading) return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "60px 0", gap: 10, color: P.txtMute }}>
-      <Loader2 size={18} color={P.teal} style={{ animation: "spin 1s linear infinite" }} />
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "60px 0", gap: 12, color: C.txtMute }}>
+      <Loader2 size={20} color={C.accent} style={{ animation: "spin 1s linear infinite" }} />
       <span style={{ fontSize: 13 }}>Chargement…</span>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 
-  if (error) return <div style={{ padding: "14px 18px", background: P.redBg, borderRadius: 10, color: P.red, fontSize: 13, border: `1px solid ${P.redBd}` }}>{error}</div>;
+  if (error) return <div style={{ padding: "14px 18px", background: C.redBg, borderRadius: 12, color: C.red, fontSize: 13, border: `1px solid ${C.redBd}` }}>{error}</div>;
 
   return (
     <div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 10, marginBottom: 16 }}>
-        <KpiCard label="Total"     value={stats.total}    color={P.indigo} bg={P.indigoBg} border={P.indigoBd} icon={<FolderKanban size={15} color={P.indigo} />} sub={`${stats.enCours} actifs`}    />
-        <KpiCard label="En cours"  value={stats.enCours}  color={P.teal}   bg={P.tealBg}   border={P.tealBd}   icon={<CircleDot size={15} color={P.teal} />}       sub="Projets actifs"               />
-        <KpiCard label="À risque"  value={stats.aRisque}  color={P.amber}  bg={P.amberBg}  border={P.amberBd}  icon={<AlertTriangle size={15} color={P.amber} />}  sub="Attention requise"            />
-        <KpiCard label="En retard" value={stats.retard}   color={P.red}    bg={P.redBg}    border={P.redBd}    icon={<Ban size={15} color={P.red} />}              sub="Délai dépassé"                />
-        <KpiCard label="Terminés"  value={stats.termines} color={P.green}  bg={P.greenBg}  border={P.greenBd}  icon={<CheckCircle2 size={15} color={P.green} />}   sub="Clôturés"                     />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 12, marginBottom: 20 }}>
+        <KpiCard label="Total" value={stats.total} color={C.accent} bg={C.accentGlow} border={C.accentLight} icon={<FolderKanban size={16} color={C.accent} />} sub={`${stats.enCours} actifs`} />
+        <KpiCard label="En cours" value={stats.enCours} color={C.teal} bg={C.tealBg} border={C.tealBd} icon={<CircleDot size={16} color={C.teal} />} sub="Projets actifs" />
+        <KpiCard label="À risque" value={stats.aRisque} color={C.amber} bg={C.amberBg} border={C.amberBd} icon={<AlertTriangle size={16} color={C.amber} />} sub="Attention requise" />
+        <KpiCard label="En retard" value={stats.retard} color={C.red} bg={C.redBg} border={C.redBd} icon={<Ban size={16} color={C.red} />} sub="Délai dépassé" />
+        <KpiCard label="Terminés" value={stats.termines} color={C.green} bg={C.greenBg} border={C.greenBd} icon={<CheckCircle2 size={16} color={C.green} />} sub="Clôturés" />
       </div>
 
-      <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
         {filtres.map(f => (
-          <button key={f.key} onClick={() => setFiltre(f.key)} style={{ padding: "5px 14px", fontSize: 12, fontWeight: filtre === f.key ? 600 : 400, border: `1px solid ${filtre === f.key ? P.teal : P.border}`, borderRadius: 20, cursor: "pointer", background: filtre === f.key ? P.tealBg : P.surface, color: filtre === f.key ? P.teal : P.txtMid, transition: "all 0.15s" }}>
+          <button key={f.key} onClick={() => setFiltre(f.key)} style={{ padding: "6px 16px", fontSize: 12, fontWeight: filtre === f.key ? 700 : 500, border: `1.5px solid ${filtre === f.key ? C.accent : C.border}`, borderRadius: 20, cursor: "pointer", background: filtre === f.key ? C.accentGlow : C.surface, color: filtre === f.key ? C.accent : C.txtMid, transition: "all 0.15s" }}>
             {f.label} <span style={{ opacity: 0.6, marginLeft: 4 }}>({f.count})</span>
           </button>
         ))}
       </div>
 
       {projetsFiltres.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "40px 0", color: P.txtMute, fontSize: 13 }}>Aucun projet dans cette catégorie.</div>
+        <div style={{ textAlign: "center", padding: "48px 0", color: C.txtMute, fontSize: 13 }}>Aucun projet dans cette catégorie.</div>
       ) : projetsFiltres.map(p => <ProjetCard key={p.id} projet={p} />)}
     </div>
   );

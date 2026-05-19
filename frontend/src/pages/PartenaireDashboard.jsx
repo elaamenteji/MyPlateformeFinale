@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+// frontend/src/pages/PartenaireDashboard.jsx
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -7,66 +8,100 @@ import NotificationBell from '../components/NotificationBell';
 import {
   LayoutDashboard, FolderKanban, FileText,
   BarChart2, UserCircle, LogOut,
-  Download, Building2,
+  Download, Building2, CheckCircle2,
+  AlertTriangle, CircleDot, Ban, Eye, EyeOff,
 } from 'lucide-react';
 
 const API = 'http://localhost:5000';
 
-const P = {
-  teal:     '#00A09D', tealBg:   '#E6F7F7', tealBd:   '#99DDD9',
-  green:    '#17A84A', greenBg:  '#E8F7EE', greenBd:  '#8DD5A8',
-  amber:    '#F59E0B', amberBg:  '#FEF3C7', amberBd:  '#FCD34D',
-  red:      '#E8454A', redBg:    '#FDECEC', redBd:    '#F9A8A8',
-  indigo:   '#6366F1', indigoBg: '#EEF2FF', indigoBd: '#C7D2FE',
-  purple:   '#8B5CF6', purpleBg: '#F5F3FF', purpleBd: '#DDD6FE',
+// ── Design Tokens (IDENTIQUE à l'admin) ──────────────────────────────────────────────
+const C = {
+  // Sidebar
+  sidebarBg:   '#ffffff',
+  sidebarBd:   '#e8ecf8',
+  navActive:   '#1a1f35',
+  navHover:    '#f6f8ff',
+  accent:      '#6366f1',
+  accentLight: '#818cf8',
+  accentGlow:  'rgba(99,102,241,0.15)',
+
+  // Main content
+  bg:          '#f6f8ff',
+  surface:     '#ffffff',
+  surfaceAlt:  '#f8faff',
+  border:      '#e8ecf8',
+  borderXs:    '#f0f3ff',
+
+  // Text
+  txt:         '#0d1033',
+  txtMid:      '#4b5280',
+  txtMute:     '#9399b8',
+  txtLight:    '#c8cce8',
+
+  // Status colors
+  green:       '#10b981', greenBg: '#ecfdf5', greenBd: '#a7f3d0',
+  amber:       '#f59e0b', amberBg: '#fffbeb', amberBd: '#fcd34d',
+  red:         '#ef4444', redBg:   '#fef2f2', redBd:   '#fecaca',
+  blue:        '#3b82f6', blueBg:  '#eff6ff', blueBd:  '#bfdbfe',
+  purple:      '#8b5cf6', purpleBg:'#f5f3ff', purpleBd:'#ddd6fe',
+
+  shadow:      '0 1px 3px rgba(13,16,51,0.06), 0 1px 2px rgba(13,16,51,0.04)',
+  shadowMd:    '0 4px 16px rgba(13,16,51,0.08)',
+  shadowLg:    '0 8px 32px rgba(13,16,51,0.12)',
 };
 
-const T = {
-  bg: '#f1f5f9', surface: '#ffffff', border: '#e2e8f0', borderXs: '#f1f5f9',
-  txt: '#0f172a', txtMid: '#475569', txtMute: '#94a3b8',
-  shadow: '0 1px 3px rgba(0,0,0,0.07)',
-};
-
-const fmtDate = (d) => d ? new Date(d).toLocaleDateString('fr-TN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
-const initiales = (nom, prenom) => ((prenom?.[0] || '') + (nom?.[0] || '')).toUpperCase();
-
+// ── Configurations (adaptées pour partenaire) ───────────────────────────────────────
 const STATUS_CFG = {
-  on_track:  { label: 'En cours',  color: P.teal,  bg: P.tealBg,  border: P.tealBd  },
-  at_risk:   { label: 'À risque',  color: P.amber, bg: P.amberBg, border: P.amberBd },
-  off_track: { label: 'En retard', color: P.red,   bg: P.redBg,   border: P.redBd   },
-  done:      { label: 'Terminé',   color: P.green, bg: P.greenBg, border: P.greenBd },
+  on_track:  { label: 'En cours',  color: C.green,  bg: C.greenBg,  border: C.greenBd,  icon: <CircleDot size={11} color={C.green} /> },
+  at_risk:   { label: 'À risque',  color: C.amber,  bg: C.amberBg,  border: C.amberBd,  icon: <AlertTriangle size={11} color={C.amber} /> },
+  off_track: { label: 'En retard', color: C.red,    bg: C.redBg,    border: C.redBd,    icon: <Ban size={11} color={C.red} /> },
+  done:      { label: 'Terminé',   color: C.purple, bg: C.purpleBg, border: C.purpleBd,  icon: <CheckCircle2 size={11} color={C.purple} /> },
 };
 
 const TYPE_CFG = {
-  plan:      { label: 'Plan',      color: P.indigo, bg: P.indigoBg, border: P.indigoBd },
-  rapport:   { label: 'Rapport',   color: P.teal,   bg: P.tealBg,   border: P.tealBd   },
-  technique: { label: 'Technique', color: P.purple, bg: P.purpleBg, border: P.purpleBd },
-  autre:     { label: 'Autre',     color: P.amber,  bg: P.amberBg,  border: P.amberBd  },
+  plan:      { label: 'Plan',      color: C.blue,   bg: C.blueBg,   border: C.blueBd   },
+  rapport:   { label: 'Rapport',   color: C.green,  bg: C.greenBg,  border: C.greenBd  },
+  technique: { label: 'Technique', color: C.purple, bg: C.purpleBg, border: C.purpleBd },
+  autre:     { label: 'Autre',     color: C.amber,  bg: C.amberBg,  border: C.amberBd  },
 };
 
 const DEPT_COLORS = {
-  Production: { color: P.teal,   bg: P.tealBg   },
-  Commercial: { color: P.indigo, bg: P.indigoBg },
-  RH:         { color: P.green,  bg: P.greenBg  },
-  Logistique: { color: P.amber,  bg: P.amberBg  },
+  Production: { color: C.green,  bg: C.greenBg  },
+  Commercial: { color: C.blue,   bg: C.blueBg   },
+  RH:         { color: C.purple, bg: C.purpleBg },
+  Logistique: { color: C.amber,  bg: C.amberBg  },
 };
 
+const initiales = (nom, prenom) => ((prenom?.[0] || '') + (nom?.[0] || '')).toUpperCase();
+const fmtDate = (d) => d ? new Date(d).toLocaleDateString('fr-TN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+
+// ── Composants réutilisables (même style que l'admin) ────────────────────────────────
 const Badge = ({ config }) => (
   <span style={{
-    display: 'inline-flex', alignItems: 'center',
-    padding: '2px 9px', borderRadius: 20,
-    fontSize: 10, fontWeight: 600,
+    display: 'inline-flex', alignItems: 'center', gap: 5,
+    padding: '3px 10px', borderRadius: 20,
+    fontSize: 10, fontWeight: 700,
     background: config.bg, color: config.color,
     border: `1px solid ${config.border}`,
-  }}>{config.label}</span>
+  }}>{config.icon || config.label}</span>
 );
 
-// ── KPIs Page ──────────────────────────────────────────────────
+const StatutPill = ({ status }) => {
+  const s = STATUS_CFG[status] || STATUS_CFG.on_track;
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 10px', borderRadius: 20, fontSize: 10, fontWeight: 700, background: s.bg, color: s.color, border: `1px solid ${s.border}` }}>
+      {s.icon}
+      {s.label}
+    </span>
+  );
+};
+
+// ── KPIs Page ────────────────────────────────────────────────────────────────────────
 const KpisPage = ({ token }) => {
-  const [kpis,     setKpis]     = useState({});
+  const [kpis, setKpis] = useState({});
   const [periodes, setPeriodes] = useState([]);
-  const [periode,  setPeriode]  = useState('2026-04');
-  const [loading,  setLoading]  = useState(true);
+  const [periode, setPeriode] = useState('2026-04');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     axios.get(`${API}/api/partenaire/kpis/periodes`, {
@@ -81,52 +116,54 @@ const KpisPage = ({ token }) => {
     }).then(r => setKpis(r.data.data || {})).catch(() => {}).finally(() => setLoading(false));
   }, [periode, token]);
 
-  if (loading) return <div style={{ textAlign: 'center', padding: '60px 0', color: T.txtMute, fontSize: 13 }}>Chargement…</div>;
+  if (loading) return <div style={{ textAlign: 'center', padding: '60px 0', color: C.txtMute, fontSize: 13 }}>Chargement…</div>;
 
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: T.txtMid }}>Période :</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: C.txtMid }}>Période :</span>
         <div style={{ display: 'flex', gap: 6 }}>
           {periodes.map(p => (
             <button key={p} onClick={() => setPeriode(p)} style={{
               padding: '5px 14px', fontSize: 12, fontWeight: periode === p ? 600 : 400,
-              border: `1px solid ${periode === p ? P.teal : T.border}`,
+              border: `1.5px solid ${periode === p ? C.accent : C.border}`,
               borderRadius: 20, cursor: 'pointer',
-              background: periode === p ? P.tealBg : T.surface,
-              color: periode === p ? P.teal : T.txtMid,
+              background: periode === p ? C.accentGlow : C.surface,
+              color: periode === p ? C.accent : C.txtMid,
+              transition: 'all 0.15s',
             }}>{p}</button>
           ))}
         </div>
       </div>
 
       {Object.keys(kpis).length === 0
-        ? <div style={{ textAlign: 'center', padding: '60px 0', color: T.txtMute, fontSize: 13 }}>Aucun KPI pour cette période.</div>
+        ? <div style={{ textAlign: 'center', padding: '60px 0', color: C.txtMute, fontSize: 13 }}>Aucun KPI pour cette période.</div>
         : Object.entries(kpis).map(([dept, items]) => {
-          const dc = DEPT_COLORS[dept] || { color: P.indigo, bg: P.indigoBg };
+          const dc = DEPT_COLORS[dept] || { color: C.accent, bg: C.accentGlow };
           return (
             <div key={dept} style={{ marginBottom: 20 }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 7,
-                padding: '4px 14px', borderRadius: 20,
+                padding: '5px 15px', borderRadius: 20,
                 background: dc.bg, color: dc.color,
-                fontSize: 12, fontWeight: 700, marginBottom: 10,
+                fontSize: 12, fontWeight: 700, marginBottom: 12,
+                border: `1px solid ${dc.color}30`,
               }}>
                 <Building2 size={13} /> {dept}
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
                 {items.map(kpi => (
                   <div key={kpi.id} style={{
-                    background: T.surface, borderRadius: 12,
-                    border: `1px solid ${T.border}`, padding: '16px 18px',
-                    boxShadow: T.shadow,
+                    background: C.surface, borderRadius: 16,
+                    border: `1px solid ${C.border}`, padding: '18px 20px',
+                    boxShadow: C.shadow,
                   }}>
-                    <div style={{ fontSize: 11.5, color: T.txtMute, marginBottom: 8 }}>{kpi.indicateur}</div>
+                    <div style={{ fontSize: 11.5, color: C.txtMute, marginBottom: 8 }}>{kpi.indicateur}</div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                      <span style={{ fontSize: 26, fontWeight: 700, color: dc.color }}>
+                      <span style={{ fontSize: 28, fontWeight: 700, color: dc.color }}>
                         {parseFloat(kpi.valeur).toLocaleString('fr-TN')}
                       </span>
-                      <span style={{ fontSize: 12, color: T.txtMute }}>{kpi.unite}</span>
+                      <span style={{ fontSize: 12, color: C.txtMute }}>{kpi.unite}</span>
                     </div>
                   </div>
                 ))}
@@ -139,11 +176,11 @@ const KpisPage = ({ token }) => {
   );
 };
 
-// ── Documents Page ─────────────────────────────────────────────
+// ── Documents Page ──────────────────────────────────────────────────────────────────
 const DocumentsPage = ({ token }) => {
-  const [docs,    setDocs]    = useState([]);
+  const [docs, setDocs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filtre,  setFiltre]  = useState('tous');
+  const [filtre, setFiltre] = useState('tous');
 
   useEffect(() => {
     axios.get(`${API}/api/partenaire/documents`, {
@@ -153,48 +190,59 @@ const DocumentsPage = ({ token }) => {
 
   const filtered = filtre === 'tous' ? docs : docs.filter(d => d.type_doc === filtre);
 
-  if (loading) return <div style={{ textAlign: 'center', padding: '60px 0', color: T.txtMute, fontSize: 13 }}>Chargement…</div>;
+  if (loading) return <div style={{ textAlign: 'center', padding: '60px 0', color: C.txtMute, fontSize: 13 }}>Chargement…</div>;
+
+  const filterOptions = [
+    { key: 'tous', label: 'Tous' },
+    { key: 'plan', label: 'Plans' },
+    { key: 'rapport', label: 'Rapports' },
+    { key: 'technique', label: 'Techniques' },
+    { key: 'autre', label: 'Autres' },
+  ];
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
-        {['tous', 'plan', 'rapport', 'technique', 'autre'].map(f => (
-          <button key={f} onClick={() => setFiltre(f)} style={{
-            padding: '5px 14px', fontSize: 12,
-            fontWeight: filtre === f ? 600 : 400,
-            border: `1px solid ${filtre === f ? P.teal : T.border}`,
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+        {filterOptions.map(f => (
+          <button key={f.key} onClick={() => setFiltre(f.key)} style={{
+            padding: '6px 16px', fontSize: 12,
+            fontWeight: filtre === f.key ? 700 : 500,
+            border: `1.5px solid ${filtre === f.key ? C.accent : C.border}`,
             borderRadius: 20, cursor: 'pointer',
-            background: filtre === f ? P.tealBg : T.surface,
-            color: filtre === f ? P.teal : T.txtMid,
+            background: filtre === f.key ? C.accentGlow : C.surface,
+            color: filtre === f.key ? C.accent : C.txtMid,
+            transition: 'all 0.15s',
           }}>
-            {f === 'tous' ? 'Tous' : TYPE_CFG[f]?.label || f}
+            {f.label}
             <span style={{ opacity: 0.6, marginLeft: 4 }}>
-              ({f === 'tous' ? docs.length : docs.filter(d => d.type_doc === f).length})
+              ({f.key === 'tous' ? docs.length : docs.filter(d => d.type_doc === f.key).length})
             </span>
           </button>
         ))}
       </div>
 
-      <div style={{ background: T.surface, borderRadius: 14, border: `1px solid ${T.border}`, overflow: 'hidden', boxShadow: T.shadow }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr 1fr 1fr 1fr', padding: '9px 20px', background: '#f8fafc', borderBottom: `0.5px solid ${T.borderXs}` }}>
+      <div style={{ background: C.surface, borderRadius: 16, border: `1px solid ${C.border}`, overflow: 'hidden', boxShadow: C.shadow }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr 1fr 1fr 1fr', padding: '10px 22px', background: C.surfaceAlt, borderBottom: `1px solid ${C.borderXs}` }}>
           {['DOCUMENT', 'TYPE', 'PROJET', 'DATE', 'ACTION'].map(h => (
-            <span key={h} style={{ fontSize: 10, fontWeight: 700, color: T.txtMute, letterSpacing: '0.4px' }}>{h}</span>
+            <span key={h} style={{ fontSize: 10, fontWeight: 700, color: C.txtMute, letterSpacing: '0.6px' }}>{h}</span>
           ))}
         </div>
         {filtered.length === 0
-          ? <div style={{ padding: '36px', textAlign: 'center', color: T.txtMute, fontSize: 13 }}>Aucun document.</div>
+          ? <div style={{ padding: '48px', textAlign: 'center', color: C.txtMute, fontSize: 13 }}>Aucun document.</div>
           : filtered.map(doc => (
-            <div key={doc.id} style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr 1fr 1fr 1fr', padding: '12px 20px', borderBottom: `0.5px solid ${T.borderXs}`, alignItems: 'center' }}>
+            <div key={doc.id} style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr 1fr 1fr 1fr', padding: '14px 22px', borderBottom: `1px solid ${C.borderXs}`, alignItems: 'center' }}>
               <div>
-                <div style={{ fontSize: 12.5, fontWeight: 600, color: T.txt }}>{doc.titre}</div>
-                {doc.description && <div style={{ fontSize: 10, color: T.txtMute, marginTop: 1 }}>{doc.description}</div>}
+                <div style={{ fontSize: 13, fontWeight: 600, color: C.txt }}>{doc.titre}</div>
+                {doc.description && <div style={{ fontSize: 10, color: C.txtMute, marginTop: 2 }}>{doc.description}</div>}
               </div>
               <Badge config={TYPE_CFG[doc.type_doc] || TYPE_CFG.autre} />
-              <div style={{ fontSize: 11, color: T.txtMid }}>{doc.projet_name || '—'}</div>
-              <div style={{ fontSize: 11, color: T.txtMid }}>{fmtDate(doc.created_at)}</div>
+              <div style={{ fontSize: 11, color: C.txtMid }}>{doc.projet_name || '—'}</div>
+              <div style={{ fontSize: 11, color: C.txtMid }}>{fmtDate(doc.created_at)}</div>
               <a href={`${API}${doc.fichier_url}`} target="_blank" rel="noreferrer"
-                style={{ padding: '4px 10px', borderRadius: 7, border: `0.5px solid ${T.border}`, background: T.surface, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: P.teal, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <Download size={11} /> Télécharger
+                style={{ padding: '5px 12px', borderRadius: 9, border: `1.5px solid ${C.border}`, background: C.surface, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: C.accent, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, transition: 'all 0.15s', width: 'fit-content' }}
+                onMouseEnter={e => { e.currentTarget.style.background = C.accentGlow; e.currentTarget.style.borderColor = C.accent; }}
+                onMouseLeave={e => { e.currentTarget.style.background = C.surface; e.currentTarget.style.borderColor = C.border; }}>
+                <Download size={12} /> Télécharger
               </a>
             </div>
           ))
@@ -204,7 +252,7 @@ const DocumentsPage = ({ token }) => {
   );
 };
 
-// ── Projets Page ───────────────────────────────────────────────
+// ── Projets Page ─────────────────────────────────────────────────────────────────────
 const ProjetsPage = ({ token }) => {
   const [projets, setProjets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -215,41 +263,47 @@ const ProjetsPage = ({ token }) => {
     }).then(r => setProjets(r.data.data || [])).catch(() => {}).finally(() => setLoading(false));
   }, [token]);
 
-  if (loading) return <div style={{ textAlign: 'center', padding: '60px 0', color: T.txtMute, fontSize: 13 }}>Chargement…</div>;
+  if (loading) return <div style={{ textAlign: 'center', padding: '60px 0', color: C.txtMute, fontSize: 13 }}>Chargement…</div>;
+
+  const stats = {
+    total: projets.length,
+    enCours: projets.filter(p => p.last_update_status === 'on_track').length,
+    aRisque: projets.filter(p => p.last_update_status === 'at_risk').length,
+  };
 
   return (
     <div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 20 }}>
         {[
-          { label: 'Total projets', value: projets.length,                                                    color: P.teal,  bg: P.tealBg,  bd: P.tealBd  },
-          { label: 'En cours',      value: projets.filter(p => p.last_update_status === 'on_track').length,   color: P.green, bg: P.greenBg, bd: P.greenBd },
-          { label: 'À risque',      value: projets.filter(p => p.last_update_status === 'at_risk').length,    color: P.amber, bg: P.amberBg, bd: P.amberBd },
+          { label: 'Total projets', value: stats.total, color: C.accent, bg: C.accentGlow, border: C.accentLight },
+          { label: 'En cours', value: stats.enCours, color: C.green, bg: C.greenBg, border: C.greenBd },
+          { label: 'À risque', value: stats.aRisque, color: C.amber, bg: C.amberBg, border: C.amberBd },
         ].map((c, i) => (
-          <div key={i} style={{ background: c.bg, borderRadius: 14, padding: '16px 18px', border: `1px solid ${c.bd}`, boxShadow: T.shadow }}>
-            <div style={{ fontSize: 28, fontWeight: 700, color: c.color, marginBottom: 4 }}>{c.value}</div>
+          <div key={i} style={{ background: `linear-gradient(135deg, ${c.color}15, ${c.bg})`, borderRadius: 16, padding: '20px 22px', border: `1px solid ${c.border}`, boxShadow: C.shadow }}>
+            <div style={{ fontSize: 34, fontWeight: 800, color: c.color, marginBottom: 4 }}>{c.value}</div>
             <div style={{ fontSize: 11, fontWeight: 600, color: c.color }}>{c.label}</div>
           </div>
         ))}
       </div>
 
-      <div style={{ background: T.surface, borderRadius: 14, border: `1px solid ${T.border}`, overflow: 'hidden', boxShadow: T.shadow }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', padding: '9px 20px', background: '#f8fafc', borderBottom: `0.5px solid ${T.borderXs}` }}>
+      <div style={{ background: C.surface, borderRadius: 16, border: `1px solid ${C.border}`, overflow: 'hidden', boxShadow: C.shadow }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', padding: '10px 22px', background: C.surfaceAlt, borderBottom: `1px solid ${C.borderXs}` }}>
           {['PROJET', 'RÔLE', 'DÉBUT', 'FIN', 'STATUT'].map(h => (
-            <span key={h} style={{ fontSize: 10, fontWeight: 700, color: T.txtMute, letterSpacing: '0.4px' }}>{h}</span>
+            <span key={h} style={{ fontSize: 10, fontWeight: 700, color: C.txtMute, letterSpacing: '0.6px' }}>{h}</span>
           ))}
         </div>
         {projets.length === 0
-          ? <div style={{ padding: '36px', textAlign: 'center', color: T.txtMute, fontSize: 13 }}>Aucun projet associé.</div>
+          ? <div style={{ padding: '48px', textAlign: 'center', color: C.txtMute, fontSize: 13 }}>Aucun projet associé.</div>
           : projets.map(p => (
-            <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', padding: '12px 20px', borderBottom: `0.5px solid ${T.borderXs}`, alignItems: 'center' }}>
+            <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', padding: '14px 22px', borderBottom: `1px solid ${C.borderXs}`, alignItems: 'center' }}>
               <div>
-                <div style={{ fontSize: 12.5, fontWeight: 600, color: T.txt }}>{p.name}</div>
-                {p.description && <div style={{ fontSize: 10, color: T.txtMute, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 260 }}>{p.description}</div>}
+                <div style={{ fontSize: 13, fontWeight: 600, color: C.txt }}>{p.name}</div>
+                {p.description && <div style={{ fontSize: 10, color: C.txtMute, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 280 }}>{p.description}</div>}
               </div>
-              <div style={{ fontSize: 11, color: T.txtMid }}>{p.role_projet || '—'}</div>
-              <div style={{ fontSize: 11, color: T.txtMid }}>{fmtDate(p.date_start)}</div>
-              <div style={{ fontSize: 11, color: T.txtMid }}>{fmtDate(p.date_fin)}</div>
-              <Badge config={STATUS_CFG[p.last_update_status] || STATUS_CFG.on_track} />
+              <div style={{ fontSize: 11, color: C.txtMid }}>{p.role_projet || '—'}</div>
+              <div style={{ fontSize: 11, color: C.txtMid }}>{fmtDate(p.date_start)}</div>
+              <div style={{ fontSize: 11, color: C.txtMid }}>{fmtDate(p.date_fin)}</div>
+              <StatutPill status={p.last_update_status} />
             </div>
           ))
         }
@@ -259,15 +313,16 @@ const ProjetsPage = ({ token }) => {
 };
 
 // ══════════════════════════════════════════════════════════════
-// MAIN PartenaireDashboard
+// MAIN PartenaireDashboard (style identique à l'admin)
 // ══════════════════════════════════════════════════════════════
 const PartenaireDashboard = () => {
   const { user, logout, token } = useAuth();
   const navigate = useNavigate();
   const [activePage, setActivePage] = useState('dashboard');
-  const [kpisSnap,   setKpisSnap]   = useState({});
-  const [docsCount,  setDocsCount]  = useState(0);
-  const [projCount,  setProjCount]  = useState(0);
+  const [hoveredNav, setHoveredNav] = useState(null);
+  const [kpisSnap, setKpisSnap] = useState({});
+  const [docsCount, setDocsCount] = useState(0);
+  const [projCount, setProjCount] = useState(0);
 
   useEffect(() => {
     axios.get(`${API}/api/partenaire/kpis?periode=2026-04`, { headers: { Authorization: `Bearer ${token}` } })
@@ -281,11 +336,11 @@ const PartenaireDashboard = () => {
   const handleLogout = async () => { await logout(); navigate('/login'); };
 
   const navItems = [
-    { id: 'dashboard', label: 'Tableau de bord', icon: <LayoutDashboard size={15} /> },
-    { id: 'projets',   label: 'Mes Projets',     icon: <FolderKanban size={15} />    },
-    { id: 'documents', label: 'Documents',        icon: <FileText size={15} />       },
-    { id: 'kpis',      label: 'KPIs',             icon: <BarChart2 size={15} />      },
-    { id: 'profil',    label: 'Mon Profil',        icon: <UserCircle size={15} />    },
+    { id: 'dashboard', label: 'Tableau de bord', icon: <LayoutDashboard size={16} /> },
+    { id: 'projets',   label: 'Mes Projets',     icon: <FolderKanban size={16} /> },
+    { id: 'documents', label: 'Documents',       icon: <FileText size={16} /> },
+    { id: 'kpis',      label: 'KPIs',            icon: <BarChart2 size={16} /> },
+    { id: 'profil',    label: 'Mon Profil',      icon: <UserCircle size={16} /> },
   ];
 
   const pageTitle = {
@@ -299,105 +354,134 @@ const PartenaireDashboard = () => {
   const allKpis = Object.values(kpisSnap).flat().slice(0, 6);
 
   return (
-    <div style={{ display: 'flex', height: '100vh', fontFamily: "'Segoe UI', system-ui, sans-serif", background: T.bg }}>
+    <>
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #c8cce8; border-radius: 10px; }
+      `}</style>
 
-      {/* ━━ Sidebar ━━ */}
-      <div style={{ width: 230, background: T.surface, borderRight: `0.5px solid ${T.border}`, display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
-        <div style={{ padding: '18px', borderBottom: `0.5px solid ${T.borderXs}` }}>
-          <img src="/logo_mitech.png" style={{ height: 58, objectFit: 'contain' }} onError={e => e.target.style.display = 'none'} alt="Mitech" />
-        </div>
-        <nav style={{ flex: 1, padding: '14px 10px', overflowY: 'auto' }}>
-          {navItems.map(item => (
-            <div key={item.id} onClick={() => setActivePage(item.id)} style={{
-              display: 'flex', alignItems: 'center', gap: 9,
-              padding: '9px 11px', borderRadius: 9, cursor: 'pointer', marginBottom: 2,
-              fontSize: 12.5, transition: 'all 0.15s',
-              color: activePage === item.id ? P.indigo : T.txtMid,
-              fontWeight: activePage === item.id ? 700 : 500,
-              background: activePage === item.id ? P.indigoBg : 'transparent',
-            }}>
-              {item.icon} {item.label}
-            </div>
-          ))}
-        </nav>
-        <div style={{ padding: '14px', borderTop: `0.5px solid ${T.borderXs}` }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 10 }}>
-            <div style={{ width: 34, height: 34, borderRadius: '50%', background: P.indigoBg, color: P.indigo, fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {initiales(user?.nom, user?.prenom)}
-            </div>
-            <div>
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: T.txt }}>{user?.prenom} {user?.nom}</div>
-              <div style={{ fontSize: 10, color: T.txtMute }}>Partenaire</div>
-            </div>
+      <div style={{ display: 'flex', height: '100vh', fontFamily: "'Segoe UI', system-ui, sans-serif", background: C.bg }}>
+
+        {/* ━━━━ Sidebar (IDENTIQUE à l'admin) ━━━━ */}
+        <div style={{ width: 240, background: C.sidebarBg, display: 'flex', flexDirection: 'column', flexShrink: 0, position: 'relative' }}>
+          <div style={{ position: 'absolute', top: -40, left: '50%', transform: 'translateX(-50%)', width: 200, height: 200, background: 'radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%)', pointerEvents: 'none' }} />
+
+          <div style={{ padding: '20px 20px 16px', borderBottom: `1px solid ${C.sidebarBd}` }}>
+            <img src="/logo_mitech.png" style={{ height: 52, width: 'auto', objectFit: 'contain' }} onError={e => e.target.style.display = 'none'} alt="Mitech" />
           </div>
-          <button onClick={handleLogout} style={{ width: '100%', padding: '8px', background: '#fef2f2', color: '#ef4444', border: 'none', borderRadius: 8, fontSize: 11.5, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-            <LogOut size={13} /> Déconnexion
-          </button>
+
+          <nav style={{ flex: 1, padding: '16px 12px', overflowY: 'auto' }}>
+            <div style={{ fontSize: 9, fontWeight: 700, color: '#c8cce8', letterSpacing: '1.2px', padding: '0 8px', marginBottom: 10 }}>NAVIGATION</div>
+            {navItems.map(item => {
+              const isActive = activePage === item.id;
+              return (
+                <div key={item.id}
+                  onClick={() => setActivePage(item.id)}
+                  onMouseEnter={() => setHoveredNav(item.id)}
+                  onMouseLeave={() => setHoveredNav(null)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12, cursor: 'pointer', marginBottom: 4, fontSize: 13, fontWeight: isActive ? 600 : 400, transition: 'all 0.15s',
+                    color: isActive ? '#fff' : '#9399b8',
+                    background: isActive ? `linear-gradient(135deg, ${C.accent}, #8b5cf6)` : hoveredNav === item.id ? '#f6f8ff' : 'transparent',
+                    boxShadow: isActive ? '0 4px 12px rgba(99,102,241,0.4)' : 'none',
+                  }}>
+                  <span style={{ opacity: isActive ? 1 : 0.6 }}>{item.icon}</span>
+                  {item.label}
+                </div>
+              );
+            })}
+          </nav>
+
+          <div style={{ padding: '14px 12px', borderTop: `1px solid ${C.sidebarBd}` }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12, background: 'rgba(99,102,241,0.05)', marginBottom: 10 }}>
+              <div style={{ width: 36, height: 36, borderRadius: '50%', background: `linear-gradient(135deg, ${C.accent}, #8b5cf6)`, color: '#fff', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{initiales(user?.nom, user?.prenom)}</div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: C.txt, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.prenom} {user?.nom}</div>
+                <div style={{ fontSize: 10, color: C.txtMute }}>Partenaire</div>
+              </div>
+            </div>
+            <button onClick={handleLogout} style={{ width: '100%', padding: '9px', background: '#fef2f2', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, transition: 'all 0.15s' }}>
+              <LogOut size={13} /> Déconnexion
+            </button>
+          </div>
         </div>
-      </div>
 
-      {/* ━━ Main ━━ */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <div style={{ background: T.surface, padding: '13px 26px', borderBottom: `0.5px solid ${T.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: T.txt }}>{pageTitle[activePage]}</div>
-          <NotificationBell />
-        </div>
+        {/* ━━━━ Main Content ━━━━ */}
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
-        <div style={{ flex: 1, overflow: 'auto', padding: '22px 26px' }}>
+          {/* Topbar (identique à l'admin) */}
+          <div style={{ background: C.surface, padding: '14px 28px', borderBottom: `1px solid ${C.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 1px 0 rgba(13,16,51,0.04)' }}>
+            <div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: C.txt }}>{pageTitle[activePage]}</div>
+              <div style={{ fontSize: 11, color: C.txtMute, marginTop: 1 }}>{new Date().toLocaleDateString('fr-TN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
+            </div>
+            <NotificationBell />
+          </div>
 
-          {activePage === 'dashboard' && (
-            <>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 20 }}>
-                {[
-                  { label: 'Projets associés', value: projCount,                    color: P.indigo, bg: P.indigoBg, bd: P.indigoBd, icon: <FolderKanban size={18} color={P.indigo} /> },
-                  { label: 'Documents',         value: docsCount,                   color: P.teal,   bg: P.tealBg,   bd: P.tealBd,   icon: <FileText size={18} color={P.teal} /> },
-                  { label: 'Depts. KPI',         value: Object.keys(kpisSnap).length, color: P.purple, bg: P.purpleBg, bd: P.purpleBd, icon: <BarChart2 size={18} color={P.purple} /> },
-                ].map((c, i) => (
-                  <div key={i} style={{ background: c.bg, borderRadius: 14, padding: '18px', border: `1px solid ${c.bd}`, boxShadow: T.shadow, display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ width: 42, height: 42, borderRadius: 10, background: T.surface, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{c.icon}</div>
-                    <div>
-                      <div style={{ fontSize: 28, fontWeight: 700, color: c.color }}>{c.value}</div>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: c.color }}>{c.label}</div>
+          {/* Content */}
+          <div style={{ flex: 1, overflow: 'auto', padding: '24px 28px' }}>
+
+            {activePage === 'dashboard' && (
+              <>
+                {/* KPI Cards */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 24 }}>
+                  {[
+                    { label: 'Projets associés', value: projCount, color: C.accent, bg: C.accentGlow, icon: <FolderKanban size={18} color={C.accent} /> },
+                    { label: 'Documents', value: docsCount, color: C.green, bg: C.greenBg, icon: <FileText size={18} color={C.green} /> },
+                    { label: 'Départements KPI', value: Object.keys(kpisSnap).length, color: C.purple, bg: C.purpleBg, icon: <BarChart2 size={18} color={C.purple} /> },
+                  ].map((c, i) => (
+                    <div key={i} style={{ background: `linear-gradient(135deg, ${c.color}15, ${c.bg})`, borderRadius: 16, padding: '20px 22px', border: `1px solid ${c.color}30`, boxShadow: C.shadow, display: 'flex', alignItems: 'center', gap: 16 }}>
+                      <div style={{ width: 48, height: 48, borderRadius: 14, background: C.surface, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: C.shadow }}>
+                        {c.icon}
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 34, fontWeight: 800, color: c.color }}>{c.value}</div>
+                        <div style={{ fontSize: 11, fontWeight: 600, color: c.color }}>{c.label}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* KPIs Snapshot */}
+                {allKpis.length > 0 && (
+                  <div style={{ background: C.surface, borderRadius: 16, border: `1px solid ${C.border}`, overflow: 'hidden', boxShadow: C.shadow }}>
+                    <div style={{ padding: '16px 24px', borderBottom: `1px solid ${C.borderXs}`, fontSize: 14, fontWeight: 700, color: C.txt }}>
+                      KPIs — Avril 2026
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                      {allKpis.map((kpi, i) => {
+                        const dc = DEPT_COLORS[kpi.departement] || { color: C.accent, bg: C.accentGlow };
+                        return (
+                          <div key={kpi.id} style={{
+                            padding: '16px 22px',
+                            borderRight: i % 3 !== 2 ? `1px solid ${C.borderXs}` : 'none',
+                            borderBottom: i < 3 ? `1px solid ${C.borderXs}` : 'none',
+                          }}>
+                            <div style={{ fontSize: 10, fontWeight: 600, color: C.txtMute, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{kpi.departement}</div>
+                            <div style={{ fontSize: 11, color: C.txtMute, marginBottom: 4 }}>{kpi.indicateur}</div>
+                            <div style={{ fontSize: 24, fontWeight: 700, color: dc.color }}>
+                              {parseFloat(kpi.valeur).toLocaleString('fr-TN')}
+                              <span style={{ fontSize: 11, fontWeight: 400, color: C.txtMute, marginLeft: 5 }}>{kpi.unite}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                ))}
-              </div>
+                )}
+              </>
+            )}
 
-              {allKpis.length > 0 && (
-                <div style={{ background: T.surface, borderRadius: 14, border: `1px solid ${T.border}`, overflow: 'hidden', boxShadow: T.shadow }}>
-                  <div style={{ padding: '14px 20px', borderBottom: `0.5px solid ${T.borderXs}`, fontSize: 13, fontWeight: 700, color: T.txt }}>
-                    KPIs — Avril 2026
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}>
-                    {allKpis.map((kpi, i) => {
-                      const dc = DEPT_COLORS[kpi.departement] || { color: P.indigo, bg: P.indigoBg };
-                      return (
-                        <div key={kpi.id} style={{
-                          padding: '14px 20px',
-                          borderRight: i % 3 !== 2 ? `0.5px solid ${T.borderXs}` : 'none',
-                          borderBottom: i < 3 ? `0.5px solid ${T.borderXs}` : 'none',
-                        }}>
-                          <div style={{ fontSize: 10, color: T.txtMute, marginBottom: 4 }}>{kpi.departement} · {kpi.indicateur}</div>
-                          <div style={{ fontSize: 22, fontWeight: 700, color: dc.color }}>
-                            {parseFloat(kpi.valeur).toLocaleString('fr-TN')}
-                            <span style={{ fontSize: 11, fontWeight: 400, color: T.txtMute, marginLeft: 4 }}>{kpi.unite}</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-
-          {activePage === 'projets'   && <ProjetsPage token={token} />}
-          {activePage === 'documents' && <DocumentsPage token={token} />}
-          {activePage === 'kpis'      && <KpisPage token={token} />}
-          {activePage === 'profil'    && <ProfileSection accentColor={P.indigo} />}
+            {activePage === 'projets' && <ProjetsPage token={token} />}
+            {activePage === 'documents' && <DocumentsPage token={token} />}
+            {activePage === 'kpis' && <KpisPage token={token} />}
+            {activePage === 'profil' && <ProfileSection accentColor={C.accent} showPasswordTab={true} />}
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

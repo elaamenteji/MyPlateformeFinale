@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import axios from 'axios';
 
 const Login = () => {
   const [email,    setEmail]    = useState('');
@@ -45,14 +46,21 @@ const Login = () => {
       setLoading(false);
     }
   };
-
-  const handleForgotPassword = () => {
-    if (email.toLowerCase() === 'aelament2003@gmail.com') {
-      navigate('/forgot-password');
-    } else {
-      navigate('/forgot-password-user');
-    }
-  };
+const handleForgotPassword = async () => {
+  if (!email) {
+    navigate('/forgot-password-user');
+    return;
+  }
+  try {
+    const { data } = await axios.get(
+      `http://localhost:5000/api/users/check-role?email=${encodeURIComponent(email)}`
+    );
+    if (data.role === 'admin') navigate('/forgot-password');
+    else navigate('/forgot-password-user');
+  } catch {
+    navigate('/forgot-password-user');
+  }
+};
 
   return (
     <div style={{ display: 'flex', height: '100vh', width: '100%', fontFamily: "'Inter', sans-serif", overflow: 'hidden' }}>

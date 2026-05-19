@@ -3,30 +3,42 @@ const nodemailer = require('nodemailer');
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
+    user: process.env.MAIL_USER,    // ← GARDER MAIL_USER
+    pass: process.env.MAIL_PASS,    // ← GARDER MAIL_PASS
   },
 });
 
-// ── Generic sendMail ───────────────────────────────────────────
+// ── Generic sendMail (CORRIGÉE) ───────────────────────────────────────────
 const sendMail = async ({ to, subject, html }) => {
-  await transporter.sendMail({
-    from: `MyPlatforme <${process.env.SMTP_USER}>`,
-    to,
-    subject,
-    html,
-  });
+  if (!to) {
+    console.error('❌ Erreur: Destinataire email manquant');
+    return { success: false, error: 'Destinataire manquant' };
+  }
+  
+  try {
+    const info = await transporter.sendMail({
+      from: `Mitech TN <${process.env.MAIL_USER}>`,  // ← CORRIGÉ: utiliser MAIL_USER
+      to,
+      subject,
+      html,
+    });
+    console.log(`✅ Email envoyé à ${to}`);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('❌ Erreur envoi email:', error.message);
+    return { success: false, error: error.message };
+  }
 };
 
 // ── Reset link (admin forgot password) ────────────────────────
 const sendResetLinkEmail = async (toEmail, resetLink, prenom) => {
   await transporter.sendMail({
-    from: `MyPlatforme <${process.env.SMTP_USER}>`,
+    from: `Mitech TN <${process.env.MAIL_USER}>`,
     to: toEmail,
-    subject: '🔐 Réinitialisation de votre mot de passe — MyPlatforme',
+    subject: '🔐 Réinitialisation de votre mot de passe — Mitech',
     html: `
       <div style="font-family:sans-serif;max-width:480px;margin:auto;padding:32px;border:1px solid #e2e8f0;border-radius:12px">
-        <h2 style="color:#3b5bdb">MyPlatforme — Mitech Tunisie</h2>
+        <h2 style="color:#3b5bdb">Mitech Tunisie</h2>
         <p>Bonjour <strong>${prenom}</strong>,</p>
         <p>Vous avez demandé une réinitialisation de mot de passe.</p>
         <a href="${resetLink}" style="display:inline-block;margin:20px 0;padding:12px 28px;background:#3b5bdb;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">
@@ -44,7 +56,7 @@ const sendResetLinkEmail = async (toEmail, resetLink, prenom) => {
 // ── Welcome email (nouvel utilisateur) ────────────────────────
 const sendWelcomeEmail = async (toEmail, prenom, mdps) => {
   await transporter.sendMail({
-    from: `Mitech TN <${process.env.SMTP_USER}>`,
+    from: `Mitech TN <${process.env.MAIL_USER}>`,
     to: toEmail,
     subject: '🎉 Bienvenue sur Mitech TN — Vos identifiants',
     html: `
