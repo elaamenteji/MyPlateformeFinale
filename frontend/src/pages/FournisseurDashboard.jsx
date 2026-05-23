@@ -11,6 +11,7 @@ import {
   CircleDot, ArrowUpRight, RotateCcw, Eye,
 } from 'lucide-react';
 import ProfileSection from '../components/ProfileSection';
+import NotificationBell from '../components/NotificationBell';
 
 const API = 'http://localhost:5000';
 
@@ -597,6 +598,7 @@ const FournisseurDashboard = () => {
               <div style={{ fontSize: 11, color: C.txtMute, marginTop: 1 }}>{new Date().toLocaleDateString('fr-TN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <NotificationBell userRole="fournisseur" />
               <div style={{ width: 34, height: 34, borderRadius: '50%', background: `linear-gradient(135deg, ${C.accent}, #8b5cf6)`, color: '#fff', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{initiales(user?.nom, user?.prenom)}</div>
             </div>
           </div>

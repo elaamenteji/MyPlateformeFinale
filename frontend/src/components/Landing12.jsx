@@ -54,8 +54,6 @@ const TRANSLATIONS = {
     contact_label:'Nous Contacter', contact_title:'Contactez-Nous',
     contact_text:"Nous sommes disponibles pour toute demande d'information. Notre équipe vous répondra dans les 24 heures.",
     contact_address:'Adresse', contact_phone:'Téléphone', contact_fax:'Fax',
-    form_name:'Votre Nom', form_email:'Votre Email', form_subject:'Sujet',
-    form_message:'Votre Message', form_send:'Envoyer le Message', form_sent:'Message Envoyé ✓',
     footer_dev:'Développé par',
   },
   en: {
@@ -106,8 +104,6 @@ const TRANSLATIONS = {
     contact_label:'Get In Touch', contact_title:'Contact Us',
     contact_text:'We are available for any information request. Our team will get back to you within 24 hours.',
     contact_address:'Address', contact_phone:'Phone', contact_fax:'Fax',
-    form_name:'Your Name', form_email:'Your Email', form_subject:'Subject',
-    form_message:'Your Message', form_send:'Send Message', form_sent:'Message Sent ✓',
     footer_dev:'Developed by',
   },
 };
@@ -187,8 +183,6 @@ function Navbar({ activeSection, lang, setLang, t }) {
           </li>
         ))}
         <li className="nav-divider" />
-
-        {/* 🌐 Bouton traduction */}
         <li>
           <button
             onClick={() => setLang(lang==='fr' ? 'en' : 'fr')}
@@ -206,7 +200,6 @@ function Navbar({ activeSection, lang, setLang, t }) {
             🌐 {lang==='fr' ? 'EN' : 'FR'}
           </button>
         </li>
-
         <li><button className="nav-signin" onClick={() => navigate('/login')}>{t.nav_signin}</button></li>
       </ul>
     </nav>
@@ -396,31 +389,23 @@ function Customers({ t }) {
   );
 }
 
+/* ── Contact — SANS formulaire ── */
 function Contact({ t }) {
-  const [form, setForm] = useState({ name:'', email:'', subject:'', message:'' });
-  const [sent, setSent] = useState(false);
-  const handleChange = e => setForm({...form, [e.target.name]:e.target.value});
-  const handleSubmit = e => {
-    e.preventDefault(); setSent(true);
-    setTimeout(() => { setSent(false); setForm({ name:'', email:'', subject:'', message:'' }); }, 3000);
-  };
   return (
     <div className="contact-dark" id="contact">
       <SectionHeader label={t.contact_label} title={t.contact_title} text={t.contact_text} />
       <div className="contact-grid reveal">
-        {[{ label:t.contact_address, value:'ZI Sidi Abdelhamid\n4000 Sousse, Tunisia' },{ label:t.contact_phone, value:'+216 73 320 399' },{ label:t.contact_fax, value:'+216 73 320 373' }].map(item => (
+        {[
+          { label: t.contact_address, value: 'ZI Sidi Abdelhamid\n4000 Sousse, Tunisia' },
+          { label: t.contact_phone,   value: '+216 73 320 399' },
+          { label: t.contact_fax,     value: '+216 73 320 373' },
+        ].map(item => (
           <div className="contact-item" key={item.label}>
-            <strong>{item.label}</strong><span style={{ whiteSpace:'pre-line' }}>{item.value}</span>
+            <strong>{item.label}</strong>
+            <span style={{ whiteSpace: 'pre-line' }}>{item.value}</span>
           </div>
         ))}
       </div>
-      <form className="contact-form reveal" onSubmit={handleSubmit}>
-        <input name="name" placeholder={t.form_name} value={form.name} onChange={handleChange} required />
-        <input name="email" type="email" placeholder={t.form_email} value={form.email} onChange={handleChange} required />
-        <input name="subject" placeholder={t.form_subject} value={form.subject} onChange={handleChange} />
-        <textarea name="message" placeholder={t.form_message} value={form.message} onChange={handleChange} required />
-        <button type="submit" className={`contact-submit${sent?' sent':''}`}>{sent ? t.form_sent : t.form_send}</button>
-      </form>
     </div>
   );
 }
@@ -440,7 +425,7 @@ function Footer({ t }) {
 ════════════════════════════════ */
 export default function Landing() {
   const [activeSection, setActiveSection] = useState('home');
-  const [lang, setLang] = useState('fr'); // défaut = français
+  const [lang, setLang] = useState('fr');
   const t = TRANSLATIONS[lang];
   useReveal();
 

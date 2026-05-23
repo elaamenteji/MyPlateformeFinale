@@ -1,40 +1,31 @@
 // backend/controllers/partenaireController.js
-
 const pool = require('../config/db');
-const path = require('path');
-const fs   = require('fs');
 
 // ============================================================
 // GET /api/partenaire/mes-projets
-// Projets en cours liés au partenaire connecté
+// Partenaire yshuf KOL projets Mitech
 // ============================================================
 const getMesProjets = async (req, res) => {
   try {
-    const partenaireId = req.user.id;
-
     const result = await pool.query(
       `SELECT 
         p.id,
         p.name,
         p.date_start,
-        p.date       AS date_fin,
+        p.date                AS date_fin,
         p.description,
         p.last_update_status,
         p.priority,
-        pp.role_projet,
-        pp.date_debut,
-        COUNT(t.id)  AS total_tasks,
-        COUNT(CASE WHEN t.stage_id = 'Done' THEN 1 END) AS done_tasks
-      FROM partenaire_projets pp
-      JOIN project_project p ON p.id = pp.projet_id
+        p.odoo_id,
+        p.last_sync_at,
+        COUNT(t.id)           AS total_tasks,
+        COUNT(CASE WHEN LOWER(t.stage_id) = 'done' THEN 1 END) AS done_tasks
+      FROM project_project p
       LEFT JOIN project_task t ON t.project_id = p.id
-      WHERE pp.partenaire_id = $1
-        AND p.active = true
-      GROUP BY p.id, pp.role_projet, pp.date_debut
-      ORDER BY p.date_start DESC`,
-      [partenaireId]
+      WHERE p.active = true
+      GROUP BY p.id
+      ORDER BY p.date_start DESC NULLS LAST`
     );
-
     res.json({ success: true, data: result.rows });
   } catch (err) {
     console.error('getMesProjets (partenaire) error:', err);
@@ -44,28 +35,24 @@ const getMesProjets = async (req, res) => {
 
 // ============================================================
 // GET /api/partenaire/projets/:id/tasks
-// Tâches d'un projet lié au partenaire
 // ============================================================
 const getProjetTasks = async (req, res) => {
   try {
-    const partenaireId = req.user.id;
     const { id } = req.params;
-
-    // Vérif accès
     const check = await pool.query(
-      `SELECT id FROM partenaire_projets WHERE partenaire_id = $1 AND projet_id = $2`,
-      [partenaireId, id]
-    );
-    if (check.rows.length === 0)
-      return res.status(403).json({ success: false, message: 'Accès refusé' });
-
-    const result = await pool.query(
-      `SELECT id, name, stage_id, priority, kanban_state, date_deadline, sequence
-       FROM project_task WHERE project_id = $1
-       ORDER BY sequence ASC, created_at ASC`,
+      `SELECT id FROM project_project WHERE id = $1 AND active = true`,
       [id]
     );
+    if (check.rows.length === 0)
+      return res.status(404).json({ success: false, message: 'Projet introuvable' });
 
+    const result = await pool.query(
+      `SELECT id, name, stage_id, priority, date_deadline, description
+       FROM project_task
+       WHERE project_id = $1
+       ORDER BY date_deadline ASC NULLS LAST`,
+      [id]
+    );
     res.json({ success: true, data: result.rows });
   } catch (err) {
     console.error('getProjetTasks (partenaire) error:', err);
@@ -74,112 +61,8 @@ const getProjetTasks = async (req, res) => {
 };
 
 // ============================================================
-// GET /api/partenaire/documents
-// Documents techniques accessibles au partenaire
-// ============================================================
-const getDocuments = async (req, res) => {
-  try {
-    const partenaireId = req.user.id;
-    const { type_doc, projet_id } = req.query;
-
-    let query = `
-      SELECT 
-        d.id, d.titre, d.description, d.fichier_url, d.fichier_nom,
-        d.type_doc, d.created_at,
-        p.name AS projet_name,
-        u.nom || ' ' || u.prenom AS uploaded_by_name
-      FROM documents d
-      LEFT JOIN project_project p ON p.id = d.projet_id
-      LEFT JOIN users u ON u.id = d.uploaded_by
-      WHERE (
-        d.projet_id IN (
-          SELECT projet_id FROM partenaire_projets WHERE partenaire_id = $1
-        )
-        OR d.projet_id IS NULL
-      )
-    `;
-    const params = [partenaireId];
-
-    if (type_doc) { query += ` AND d.type_doc = $${params.length+1}`; params.push(type_doc); }
-    if (projet_id){ query += ` AND d.projet_id = $${params.length+1}`; params.push(projet_id); }
-
-    query += ` ORDER BY d.created_at DESC`;
-
-    const result = await pool.query(query, params);
-    res.json({ success: true, data: result.rows });
-  } catch (err) {
-    console.error('getDocuments error:', err);
-    res.status(500).json({ success: false, message: 'Erreur serveur' });
-  }
-};
-
-// ============================================================
-// POST /api/partenaire/documents/upload
-// Upload d'un document technique
-// ============================================================
-const uploadDocument = async (req, res) => {
-  try {
-    if (!req.file)
-      return res.status(400).json({ success: false, message: 'Fichier manquant' });
-
-    const { titre, description, type_doc, projet_id } = req.body;
-    const uploadedBy = req.user.id;
-
-    const fichierUrl = `/uploads/docs/${req.file.filename}`;
-    const fichierNom = req.file.originalname;
-
-    const result = await pool.query(
-      `INSERT INTO documents (titre, description, fichier_url, fichier_nom, type_doc, projet_id, uploaded_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [
-        titre || fichierNom,
-        description || null,
-        fichierUrl,
-        fichierNom,
-        type_doc || 'technique',
-        projet_id || null,
-        uploadedBy,
-      ]
-    );
-
-    res.status(201).json({ success: true, data: result.rows[0] });
-  } catch (err) {
-    console.error('uploadDocument error:', err);
-    res.status(500).json({ success: false, message: 'Erreur serveur' });
-  }
-};
-
-// ============================================================
-// DELETE /api/partenaire/documents/:id
-// Supprimer un document (uploadé par soi-même)
-// ============================================================
-const deleteDocument = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const userId = req.user.id;
-
-    const doc = await pool.query(
-      `SELECT * FROM documents WHERE id = $1 AND uploaded_by = $2`,
-      [id, userId]
-    );
-    if (doc.rows.length === 0)
-      return res.status(403).json({ success: false, message: 'Non autorisé' });
-
-    // Supprimer le fichier physique
-    const filePath = path.join(__dirname, '../../uploads/docs', path.basename(doc.rows[0].fichier_url));
-    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-
-    await pool.query(`DELETE FROM documents WHERE id = $1`, [id]);
-    res.json({ success: true, message: 'Document supprimé' });
-  } catch (err) {
-    console.error('deleteDocument error:', err);
-    res.status(500).json({ success: false, message: 'Erreur serveur' });
-  }
-};
-
-// ============================================================
 // GET /api/partenaire/kpis
-// KPIs départementaux
+// ✅ FIX: yqra men kpis_departement
 // ============================================================
 const getKpis = async (req, res) => {
   try {
@@ -188,14 +71,13 @@ const getKpis = async (req, res) => {
     let query = `SELECT * FROM kpis_departement WHERE 1=1`;
     const params = [];
 
-    if (departement) { query += ` AND departement = $${params.length+1}`; params.push(departement); }
-    if (periode)     { query += ` AND periode = $${params.length+1}`;     params.push(periode); }
+    if (departement) { query += ` AND departement = $${params.length + 1}`; params.push(departement); }
+    if (periode)     { query += ` AND periode = $${params.length + 1}`;     params.push(periode); }
 
     query += ` ORDER BY departement, indicateur`;
 
     const result = await pool.query(query, params);
 
-    // Regrouper par département
     const grouped = {};
     result.rows.forEach(row => {
       if (!grouped[row.departement]) grouped[row.departement] = [];
@@ -211,7 +93,7 @@ const getKpis = async (req, res) => {
 
 // ============================================================
 // GET /api/partenaire/kpis/periodes
-// Liste des périodes disponibles
+// ✅ FIX: yqra men kpis_departement
 // ============================================================
 const getKpiPeriodes = async (req, res) => {
   try {
@@ -224,12 +106,67 @@ const getKpiPeriodes = async (req, res) => {
   }
 };
 
+// ============================================================
+// GET /api/partenaire/stats
+// ============================================================
+const getStats = async (req, res) => {
+  try {
+    const projets = await pool.query(
+      `SELECT
+        COUNT(*)                                                       AS total,
+        COUNT(CASE WHEN last_update_status = 'on_track'  THEN 1 END)  AS on_track,
+        COUNT(CASE WHEN last_update_status = 'at_risk'   THEN 1 END)  AS at_risk,
+        COUNT(CASE WHEN last_update_status = 'off_track' THEN 1 END)  AS off_track,
+        COUNT(CASE WHEN last_update_status = 'done'      THEN 1 END)  AS done
+       FROM project_project WHERE active = true`
+    );
+
+    const tasks = await pool.query(
+      `SELECT
+        COUNT(*)                                                                        AS total,
+        COUNT(CASE WHEN LOWER(stage_id) = 'done' THEN 1 END)                           AS done,
+        COUNT(CASE WHEN date_deadline < NOW() AND LOWER(stage_id) != 'done' THEN 1 END) AS en_retard
+       FROM project_task`
+    );
+
+    res.json({
+      success: true,
+      data: {
+        projets: projets.rows[0],
+        tasks:   tasks.rows[0],
+      }
+    });
+  } catch (err) {
+    console.error('getStats (partenaire) error:', err);
+    res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+};
+
+// ============================================================
+// GET /api/partenaire/notifications
+// ============================================================
+const getNotifications = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { rows } = await pool.query(
+      `SELECT * FROM notifications 
+       WHERE user_id = $1 
+       ORDER BY created_at DESC 
+       LIMIT 50`,
+      [userId]
+    );
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error('getNotifications (partenaire) error:', err.message);
+    res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+};
+
 module.exports = {
   getMesProjets,
   getProjetTasks,
-  getDocuments,
-  uploadDocument,
-  deleteDocument,
   getKpis,
   getKpiPeriodes,
+  getStats,
+  getNotifications,
 };

@@ -472,7 +472,7 @@ const ClientDashboard = () => {
               <div style={{ fontSize: 11, color: C.txtMute, marginTop: 1 }}>{new Date().toLocaleDateString('fr-TN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <NotificationBell />
+              <NotificationBell userRole="client" />
             </div>
           </div>
 

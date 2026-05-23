@@ -242,3 +242,19 @@ exports.traiterNotification = async (req, res) => {
     res.status(500).json({ success: false, message: 'Erreur serveur.' });
   }
 };
+
+// ─────────────────────────────────────────────
+// PATCH /api/notifications/:id/lire
+// USER — marquer notification comme lue
+// ─────────────────────────────────────────────
+exports.marquerLue = async (req, res) => {
+  try {
+    await pool.query(
+      `UPDATE notifications SET statut = 'lue' WHERE id = $1 AND user_id = $2`,
+      [req.params.id, req.user.id]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
