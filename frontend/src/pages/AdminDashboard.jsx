@@ -701,11 +701,9 @@ const AdminDashboard = () => {
           {activePage === 'projets'  && <AdminProjetsPage />}
           {activePage === 'kpis'     && <KpisManagement token={token} />}
           {activePage === 'odooSync' && <OdooSyncPage />}
-          {activePage === 'profil'   && <ProfileSection accentColor={C.accent} showPasswordTab={true} />}
+ {activePage === 'profil' && <ProfileSection accentColor={C.accent} adminOnly={false} />}
         </div>
-      </div>
-
-      {/* ━━ Modal Créer Utilisateur ━━ */}
+      </div>      {/* ━━ Modal Créer Utilisateur ━━ */}
       {showModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(13,16,51,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(6px)' }}>
           <div style={{ background: C.surface, borderRadius: 24, padding: '30px 32px', width: modalMode === 'odoo' ? 560 : 460, maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 24px 64px rgba(13,16,51,0.2)', border: `1px solid ${C.border}` }}>

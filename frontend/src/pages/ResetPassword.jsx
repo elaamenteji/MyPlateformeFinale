@@ -22,7 +22,6 @@ const ResetPassword = () => {
   const localToken = localStorage.getItem('resetToken');
 
   const tokenType   = urlToken ? 'email' : localToken ? 'recovery' : null;
-  const activeToken = urlToken || localToken;
 
   useEffect(() => {
     if (!urlToken && !localToken) {
@@ -101,20 +100,12 @@ const ResetPassword = () => {
           </div>
           <div style={{ marginTop: 'auto' }}>
             <p style={{ fontSize: 11, color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/>
-              </svg>
               Connexion sécurisée · © 2026 Mitech Tunisie
             </p>
           </div>
         </div>
         <div style={{ width: '62%', height: '100vh', position: 'relative', overflow: 'hidden' }}>
           <img src="/car_interior1.jpg" alt="Mitech" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }} />
-          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.18)' }} />
-          <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 56px 52px' }}>
-            <h2 style={{ fontSize: 40, fontWeight: 500, color: 'white', margin: '0 0 12px', lineHeight: 1.2 }}>Excellence &amp; Précision</h2>
-            <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.7)', fontWeight: 300, maxWidth: 420, margin: 0 }}>Plateforme de gestion intégrée pour les équipes Mitech Tunisie.</p>
-          </div>
         </div>
         <style>{`@keyframes progress { from { width: 0% } to { width: 100% } }`}</style>
       </div>
@@ -263,22 +254,13 @@ const ResetPassword = () => {
 
         <div style={{ marginTop: 'auto' }}>
           <p style={{ fontSize: 11, color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/>
-            </svg>
-            Connexion sécurisée · © 2026 Mitech Tunisie
+            © 2026 Mitech Tunisie
           </p>
         </div>
       </div>
 
-      {/* ━━━━ PARTIE DROITE - PHOTO ━━━━ */}
       <div style={{ width: '62%', height: '100vh', position: 'relative', overflow: 'hidden' }}>
         <img src="/car_interior1.jpg" alt="Mitech" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }} />
-        <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.18)' }} />
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 56px 52px' }}>
-          <h2 style={{ fontSize: 40, fontWeight: 500, color: 'white', margin: '0 0 12px', lineHeight: 1.2 }}>Excellence &amp; Précision</h2>
-          <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.7)', fontWeight: 300, maxWidth: 420, margin: 0 }}>Plateforme de gestion intégrée pour les équipes Mitech Tunisie.</p>
-        </div>
       </div>
     </div>
   );

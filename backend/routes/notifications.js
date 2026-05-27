@@ -1,25 +1,28 @@
 // backend/routes/notifications.js
 const express = require('express');
-const router = express.Router();
+const router  = express.Router();
 const { verifyToken, checkRole } = require('../middlewares/auth');
 const {
   createResetRequest,
   getNotifications,
+  getMyNotifications,
   traiterNotification,
-  marquerLue,  // ✅ ADDED
+  marquerLue,
 } = require('../controllers/notificationController');
 
-// PUBLIC — el client yb3ath email (pas de token)
+// ✅ PUBLIC — user yibaat reset request (mich connecté)
 router.post('/reset-request', createResetRequest);
 
-// ✅ NEW - USER get own notifications
-router.get('/mine', verifyToken, getNotifications);
+// ✅ /mine lazem tiji QBEL /:id sinon Express yqraha ka id
+router.get('/mine', verifyToken, getMyNotifications);
 
-// ADMIN uniquement
+// ✅ Admin — kol notifications mteaou
 router.get('/', verifyToken, checkRole('admin'), getNotifications);
+
+// ✅ Admin — traiter reset password
 router.post('/:id/traiter', verifyToken, checkRole('admin'), traiterNotification);
 
-// ✅ NEW - USER mark as read
+// ✅ User — marquer notification comme lue
 router.patch('/:id/lire', verifyToken, marquerLue);
 
 module.exports = router;

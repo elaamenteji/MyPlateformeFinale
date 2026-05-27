@@ -1,7 +1,7 @@
 // backend/controllers/notificationController.js
-const pool     = require('../config/db');
-const bcrypt   = require('bcryptjs');
-const { sendMail } = require('../config/mailer');
+const pool   = require('../config/db');
+const bcrypt = require('bcryptjs');
+const { sendMail, sendPasswordResetConfirmEmail } = require('../config/mailer');
 
 // ─────────────────────────────────────────────────────────────
 // Helper — mail alert lil kol admin actif
@@ -13,23 +13,22 @@ const notifyAdminByMail = async (userNom, userPrenom, userEmail) => {
        JOIN roles r ON r.id = u.role_id
        WHERE r.nom = 'admin' AND u.statut = 'actif'`
     );
-
     for (const admin of admins.rows) {
       await sendMail({
         to: admin.email,
-        subject: ` Demande de réinitialisation — ${userPrenom} ${userNom}`,
+        subject: `Demande de réinitialisation — ${userPrenom} ${userNom}`,
         html: `
           <div style="font-family:sans-serif;max-width:500px;margin:auto;padding:32px;border:1px solid #e2e8f0;border-radius:12px">
-            <h2 style="color:#3b5bdb;margin:0 0 16px">MyPlatforme — Notification Admin</h2>
+            <h2 style="color:#6366f1;margin:0 0 16px">MyPlatforme — Notification Admin</h2>
             <p>Bonjour <strong>${admin.prenom || 'Admin'}</strong>,</p>
             <p>Un utilisateur a demandé une réinitialisation de mot de passe :</p>
-            <div style="background:#f8fafc;border-radius:8px;padding:16px;margin:16px 0;border-left:4px solid #3b5bdb">
-              <p style="margin:4px 0"> <strong>Nom :</strong> ${userPrenom} ${userNom}</p>
-              <p style="margin:4px 0"> <strong>Email :</strong> ${userEmail}</p>
+            <div style="background:#f8fafc;border-radius:8px;padding:16px;margin:16px 0;border-left:4px solid #6366f1">
+              <p style="margin:4px 0"><strong>Nom :</strong> ${userPrenom} ${userNom}</p>
+              <p style="margin:4px 0"><strong>Email :</strong> ${userEmail}</p>
             </div>
             <p>Connectez-vous au dashboard pour traiter cette demande.</p>
             <a href="${process.env.CLIENT_URL}/admin"
-               style="display:inline-block;margin:16px 0;padding:12px 28px;background:#3b5bdb;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">
+               style="display:inline-block;margin:16px 0;padding:12px 28px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border-radius:8px;text-decoration:none;font-weight:600">
               Accéder au Dashboard
             </a>
             <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0"/>
@@ -43,45 +42,16 @@ const notifyAdminByMail = async (userNom, userPrenom, userEmail) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// Helper — mail lil user kif admin reset mdps mta3ou
-// ─────────────────────────────────────────────────────────────
-const sendPasswordResetConfirmEmail = async (userEmail, userPrenom, newPassword) => {
-  await sendMail({
-    to: userEmail,
-    subject: '🔐 Votre mot de passe a été réinitialisé — MyPlatforme',
-    html: `
-      <div style="font-family:sans-serif;max-width:500px;margin:auto;padding:32px;border:1px solid #e2e8f0;border-radius:12px">
-        <h2 style="color:#3b5bdb;margin:0 0 16px">MyPlatforme — Mitech Tunisie</h2>
-        <p>Bonjour <strong>${userPrenom}</strong>,</p>
-        <p>Votre demande de réinitialisation a été traitée par l'administrateur.</p>
-        <div style="background:#f0fdf4;border-radius:8px;padding:16px;margin:16px 0;border-left:4px solid #16a34a">
-          <p style="margin:4px 0"> <strong>Email :</strong> ${userEmail}</p>
-          <p style="margin:4px 0"> <strong>Nouveau mot de passe :</strong>
-            <span style="font-family:monospace;font-size:16px;font-weight:700;color:#16a34a">${newPassword}</span>
-          </p>
-        </div>
-        <p style="color:#64748b;font-size:13px"> Vous serez invité à changer ce mot de passe à votre prochaine connexion.</p>
-        <a href="${process.env.CLIENT_URL}/login"
-           style="display:inline-block;margin:16px 0;padding:12px 28px;background:#3b5bdb;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">
-           Se connecter
-        </a>
-        <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0"/>
-        <p style="color:#94a3b8;font-size:11px">Mitech Tunisie — Gruppo Mastrotto</p>
-      </div>
-    `,
-  });
-};
-
 // ─────────────────────────────────────────────
 // POST /api/notifications/reset-request
 // PUBLIC — el user yibaat demande reset
 // ─────────────────────────────────────────────
 exports.createResetRequest = async (req, res) => {
   const { email } = req.body;
-  if (!email) {
+  console.log('📨 reset-request reçu pour:', email);
+
+  if (!email)
     return res.status(400).json({ success: false, message: 'Email requis.' });
-  }
 
   try {
     const userResult = await pool.query(
@@ -103,7 +73,15 @@ exports.createResetRequest = async (req, res) => {
     // Vérifier pas de demande déjà en attente
     const existing = await pool.query(
       `SELECT id FROM notifications
-       WHERE user_id = $1 AND type = 'reset_password_request' AND statut = 'non_lue'`,
+       WHERE user_id = (
+         SELECT u.id FROM users u
+         JOIN roles r ON r.id = u.role_id
+         WHERE r.nom = 'admin' AND u.statut = 'actif'
+         LIMIT 1
+       )
+       AND type = 'reset_password_request'
+       AND statut = 'non_lue'
+       AND metadata->>'demandeur_id' = $1`,
       [user.id]
     );
 
@@ -114,18 +92,38 @@ exports.createResetRequest = async (req, res) => {
       });
     }
 
-    // Créer notification dashboard
-    await pool.query(
-      `INSERT INTO notifications (type, titre, message, user_id, metadata)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [
-        'reset_password_request',
-        `Demande de récupération : ${user.prenom} ${user.nom}`,
-        `L'utilisateur ${user.prenom} ${user.nom} (${user.email}) a demandé une réinitialisation de mot de passe.`,
-        user.id,
-        JSON.stringify({ email: user.email }),
-      ]
+    // ✅ Notif lil KOL admin actif
+    const adminResults = await pool.query(
+      `SELECT u.id FROM users u
+       JOIN roles r ON r.id = u.role_id
+       WHERE r.nom = 'admin' AND u.statut = 'actif'`
     );
+
+    console.log('✅ Admins found:', adminResults.rows.length);
+
+    for (const admin of adminResults.rows) {
+      await pool.query(
+        `INSERT INTO notifications (type, titre, message, user_id, metadata)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [
+          'reset_password_request',
+          `Demande de récupération : ${user.prenom} ${user.nom}`,
+          `L'utilisateur ${user.prenom} ${user.nom} (${user.email}) a demandé une réinitialisation de mot de passe.`,
+          admin.id,
+          JSON.stringify({
+            user_id:          user.id,
+            user_email:       user.email,
+            user_nom:         user.nom,
+            user_prenom:      user.prenom,
+            demandeur_id:     user.id,
+            demandeur_email:  user.email,
+            demandeur_nom:    user.nom,
+            demandeur_prenom: user.prenom,
+          }),
+        ]
+      );
+      console.log('✅ Notif inserted for admin:', admin.id);
+    }
 
     // Log
     await pool.query(
@@ -134,8 +132,9 @@ exports.createResetRequest = async (req, res) => {
       [user.id, req.ip]
     );
 
-    // Mail lil admin
+    // Mail lil kol admin
     await notifyAdminByMail(user.nom, user.prenom, user.email);
+    console.log('✅ Mail sent to admins');
 
     return res.json({
       success: true,
@@ -149,18 +148,55 @@ exports.createResetRequest = async (req, res) => {
 };
 
 // ─────────────────────────────────────────────
-// GET /api/notifications
-// ADMIN — récupère toutes les notifications
+// GET /api/notifications  (admin)
 // ─────────────────────────────────────────────
 exports.getNotifications = async (req, res) => {
+  console.log('🔍 getNotifications called, user:', req.user?.id);
   try {
     const result = await pool.query(
-      `SELECT * FROM v_notifications ORDER BY created_at DESC LIMIT 50`
+      `SELECT
+         n.*,
+         n.metadata->>'demandeur_prenom' AS demandeur_prenom,
+         n.metadata->>'demandeur_nom'    AS demandeur_nom,
+         n.metadata->>'demandeur_email'  AS demandeur_email,
+         n.metadata->>'demandeur_id'     AS demandeur_id
+       FROM notifications n
+       WHERE n.user_id = $1
+       ORDER BY n.created_at DESC
+       LIMIT 50`,
+      [req.user.id]
     );
+
+    console.log('🔍 notifications found:', result.rows.length);
+
     const unreadCount = result.rows.filter(n => n.statut === 'non_lue').length;
-    res.json({ success: true, notifications: result.rows, unreadCount });
+
+    res.json({ success: true, data: result.rows, unreadCount });
+
   } catch (err) {
     console.error('getNotifications error:', err.message);
+    res.status(500).json({ success: false, message: 'Erreur serveur.' });
+  }
+};
+
+// ─────────────────────────────────────────────
+// GET /api/notifications/mine  (user)
+// ─────────────────────────────────────────────
+exports.getMyNotifications = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { rows } = await pool.query(
+      `SELECT * FROM notifications
+       WHERE user_id = $1
+         AND type NOT IN ('reset_password_request', 'reset_password')
+       ORDER BY created_at DESC
+       LIMIT 50`,
+      [userId]
+    );
+    const unreadCount = rows.filter(n => n.statut === 'non_lue').length;
+    res.json({ success: true, data: rows, unreadCount });
+  } catch (err) {
+    console.error('getMyNotifications error:', err.message);
     res.status(500).json({ success: false, message: 'Erreur serveur.' });
   }
 };
@@ -173,29 +209,34 @@ exports.traiterNotification = async (req, res) => {
   const { id }          = req.params;
   const { newPassword } = req.body;
 
-  if (!newPassword || newPassword.length < 6) {
+  if (!newPassword || newPassword.length < 6)
     return res.status(400).json({ success: false, message: 'Mot de passe trop court (minimum 6 caractères).' });
-  }
 
   try {
-    // Récupérer notification + infos user
     const notifResult = await pool.query(
-      `SELECT n.*, u.nom, u.prenom, u.email
+      `SELECT n.*,
+              n.metadata->>'demandeur_id'     AS target_user_id,
+              n.metadata->>'demandeur_email'  AS target_email,
+              n.metadata->>'demandeur_prenom' AS target_prenom,
+              n.metadata->>'demandeur_nom'    AS target_nom
        FROM notifications n
-       JOIN users u ON u.id = n.user_id
        WHERE n.id = $1`,
       [id]
     );
 
-    if (notifResult.rows.length === 0) {
+    if (notifResult.rows.length === 0)
       return res.status(404).json({ success: false, message: 'Notification introuvable.' });
-    }
 
     const notif = notifResult.rows[0];
 
-    if (notif.statut === 'traitee') {
+    if (notif.statut === 'traitee')
       return res.status(400).json({ success: false, message: 'Déjà traitée.' });
-    }
+
+    const targetUserId = notif.target_user_id;
+    const targetEmail  = notif.target_email;
+    const targetPrenom = notif.target_prenom;
+
+    console.log('🔍 targetEmail:', targetEmail, '| targetPrenom:', targetPrenom);
 
     // Hash nouveau password
     const hash = await bcrypt.hash(newPassword, 12);
@@ -203,13 +244,13 @@ exports.traiterNotification = async (req, res) => {
     // Update user
     await pool.query(
       `UPDATE users SET mot_de_passe = $1, must_change_password = TRUE WHERE id = $2`,
-      [hash, notif.user_id]
+      [hash, targetUserId]
     );
 
     // Supprimer refresh tokens
     await pool.query(
       `DELETE FROM refresh_tokens WHERE user_id = $1`,
-      [notif.user_id]
+      [targetUserId]
     );
 
     // Marquer traitée
@@ -222,19 +263,20 @@ exports.traiterNotification = async (req, res) => {
     await pool.query(
       `INSERT INTO logs_connexion (user_id, action, detail, ip_address)
        VALUES ($1, 'password_change', 'Reset par admin via notification', $2)`,
-      [notif.user_id, req.ip]
+      [targetUserId, req.ip]
     );
 
-    // ✅ Mail lil user bel mdps jdid
+    // Mail lil user bel mdps jdid
     try {
-      await sendPasswordResetConfirmEmail(notif.email, notif.prenom, newPassword);
+      await sendPasswordResetConfirmEmail(targetEmail, targetPrenom, newPassword);
+      console.log('✅ Mail sent to user:', targetEmail);
     } catch (mailErr) {
       console.error('Mail user reset error:', mailErr.message);
     }
 
     res.json({
       success: true,
-      message: `Mot de passe réinitialisé. Email envoyé à ${notif.email}.`,
+      message: `Mot de passe réinitialisé. Email envoyé à ${targetEmail}.`,
     });
 
   } catch (err) {
@@ -245,7 +287,6 @@ exports.traiterNotification = async (req, res) => {
 
 // ─────────────────────────────────────────────
 // PATCH /api/notifications/:id/lire
-// USER — marquer notification comme lue
 // ─────────────────────────────────────────────
 exports.marquerLue = async (req, res) => {
   try {
@@ -255,6 +296,7 @@ exports.marquerLue = async (req, res) => {
     );
     res.json({ success: true });
   } catch (err) {
+    console.error('marquerLue error:', err.message);
     res.status(500).json({ success: false, message: err.message });
   }
 };

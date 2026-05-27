@@ -33,26 +33,17 @@ const ForgotPasswordUser = () => {
   return (
     <div style={{ display: 'flex', height: '100vh', width: '100%', fontFamily: "'Inter', sans-serif", overflow: 'hidden' }}>
       
-      {/* ━━━━ PARTIE GAUCHE - FORMULAIRE (EXACTEMENT COMME LOGIN) ━━━━ */}
       <div style={{ width: '38%', height: '100vh', display: 'flex', flexDirection: 'column', padding: '48px 56px', background: 'white' }}>
         
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'auto' }}>
-          <img 
-            src="/logo_mitech.png" 
-            alt="Mitech" 
-            style={{ height: 44, objectFit: 'contain' }} 
-            onError={e => e.target.style.display = 'none'}
-          />
-          <span 
-            onClick={() => navigate('/')} 
-            style={{ fontSize: 12, color: '#94a3b8', cursor: 'pointer' }}
-          >
+          <img src="/logo_mitech.png" alt="Mitech" style={{ height: 44, objectFit: 'contain' }} onError={e => e.target.style.display = 'none'} />
+          <span onClick={() => navigate('/')} style={{ fontSize: 12, color: '#94a3b8', cursor: 'pointer' }}>
             ← Retour à l'accueil
           </span>
         </div>
 
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          
+
           {(step === 'form' || step === 'error') && (
             <>
               <p style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8', letterSpacing: '0.15em', marginBottom: 10 }}>
@@ -81,14 +72,14 @@ const ForgotPasswordUser = () => {
                       <rect x="2" y="4" width="20" height="16" rx="2" />
                       <path d="m22 7-10 7L2 7" />
                     </svg>
-                    <input 
-                      type="email" 
-                      placeholder="votre@mitech.tn" 
+                    <input
+                      type="email"
+                      placeholder="votre@mitech.tn"
                       value={email}
                       onChange={e => setEmail(e.target.value)}
                       required
                       autoFocus
-                      style={{ flex: 1, border: 'none', outline: 'none', fontSize: 14, color: '#0f172a', background: 'transparent' }} 
+                      style={{ flex: 1, border: 'none', outline: 'none', fontSize: 14, color: '#0f172a', background: 'transparent' }}
                     />
                   </div>
                   <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 8 }}>
@@ -96,20 +87,20 @@ const ForgotPasswordUser = () => {
                   </p>
                 </div>
 
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={step === 'loading'}
-                  style={{ 
-                    background: '#1a1f2c', 
-                    color: 'white', 
-                    border: 'none', 
-                    padding: '14px 0', 
-                    fontSize: 14, 
-                    fontWeight: 600, 
+                  style={{
+                    background: '#1a1f2c',
+                    color: 'white',
+                    border: 'none',
+                    padding: '14px 0',
+                    fontSize: 14,
+                    fontWeight: 600,
                     letterSpacing: '0.05em',
-                    cursor: step === 'loading' ? 'not-allowed' : 'pointer', 
-                    opacity: step === 'loading' ? 0.7 : 1, 
-                    marginTop: 8 
+                    cursor: step === 'loading' ? 'not-allowed' : 'pointer',
+                    opacity: step === 'loading' ? 0.7 : 1,
+                    marginTop: 8
                   }}
                 >
                   {step === 'loading' ? 'Envoi...' : 'Envoyer la demande'}
@@ -118,30 +109,29 @@ const ForgotPasswordUser = () => {
             </>
           )}
 
-          {/* Chargement */}
           {step === 'loading' && (
             <div style={{ textAlign: 'center' }}>
-              <div style={{ 
-                width: 40, 
-                height: 40, 
-                border: '3px solid #e2e8f0', 
-                borderTopColor: '#1a1f2c', 
-                borderRadius: '50%', 
-                animation: 'spin 0.8s linear infinite', 
-                margin: '0 auto 1rem' 
+              <div style={{
+                width: 40,
+                height: 40,
+                border: '3px solid #e2e8f0',
+                borderTopColor: '#1a1f2c',
+                borderRadius: '50%',
+                animation: 'spin 0.8s linear infinite',
+                margin: '0 auto 1rem'
               }} />
               <p style={{ color: '#64748b', fontSize: 14 }}>Envoi en cours...</p>
               <button
                 onClick={() => setStep('form')}
-                style={{ 
-                  marginTop: '1.5rem', 
-                  padding: '8px 20px', 
-                  background: 'transparent', 
-                  color: '#64748b', 
-                  border: '1px solid #e2e8f0', 
-                  borderRadius: 8, 
-                  fontSize: 13, 
-                  cursor: 'pointer' 
+                style={{
+                  marginTop: '1.5rem',
+                  padding: '8px 20px',
+                  background: 'transparent',
+                  color: '#64748b',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 8,
+                  fontSize: 13,
+                  cursor: 'pointer'
                 }}
               >
                 Annuler
@@ -149,18 +139,17 @@ const ForgotPasswordUser = () => {
             </div>
           )}
 
-          {/* Succès */}
           {step === 'success' && (
             <div style={{ textAlign: 'center' }}>
-              <div style={{ 
-                width: 64, 
-                height: 64, 
-                background: '#ecfdf5', 
-                borderRadius: '50%', 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center', 
-                margin: '0 auto 1rem' 
+              <div style={{
+                width: 64,
+                height: 64,
+                background: '#ecfdf5',
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 1rem'
               }}>
                 <span style={{ fontSize: 32 }}>✅</span>
               </div>
@@ -173,14 +162,14 @@ const ForgotPasswordUser = () => {
               </p>
               <button
                 onClick={() => navigate('/login')}
-                style={{ 
-                  background: '#1a1f2c', 
-                  color: 'white', 
-                  border: 'none', 
-                  padding: '12px 0', 
-                  fontSize: 14, 
-                  fontWeight: 600, 
-                  cursor: 'pointer', 
+                style={{
+                  background: '#1a1f2c',
+                  color: 'white',
+                  border: 'none',
+                  padding: '12px 0',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  cursor: 'pointer',
                   width: '100%',
                   letterSpacing: '0.05em'
                 }}
@@ -191,7 +180,6 @@ const ForgotPasswordUser = () => {
           )}
         </div>
 
-        {/* Footer */}
         <div style={{ marginTop: 'auto' }}>
           <p style={{ fontSize: 11, color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: 6 }}>
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -204,13 +192,8 @@ const ForgotPasswordUser = () => {
         </div>
       </div>
 
-      {/* ━━━━ PARTIE DROITE - PHOTO (EXACTEMENT COMME LOGIN) ━━━━ */}
       <div style={{ width: '62%', height: '100vh', position: 'relative', overflow: 'hidden' }}>
-        <img 
-          src="/car_interior1.jpg" 
-          alt="Mitech" 
-          style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }} 
-        />
+        <img src="/car_interior1.jpg" alt="Mitech" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }} />
         <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.18)' }} />
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 56px 52px' }}>
           <h2 style={{ fontSize: 40, fontWeight: 500, color: 'white', margin: '0 0 12px', lineHeight: 1.2 }}>
@@ -222,11 +205,7 @@ const ForgotPasswordUser = () => {
         </div>
       </div>
 
-      <style>{`
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 };

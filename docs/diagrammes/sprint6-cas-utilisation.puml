@@ -1,0 +1,54 @@
+@startuml
+title diagramme de cas d'utilisation "Sprint 6"\n(version simplifiée — voir draw.io pour layout exact)
+
+actor Admin
+
+rectangle "Système MyPlatforme" {
+
+  together {
+    together {
+      (Accéder au module\nSync Odoo) as UC1
+      (Vérifier la connexion\navec Odoo ERP) as UC2
+    }
+    together {
+      (Consulter les contacts\nOdoo disponibles) as UC3
+      (Sélectionner un\ncontact Odoo) as UC4
+    }
+    together {
+      (Assigner un rôle\nau contact) as UC5
+      (Créer un compte\nutilisateur) as UC6
+    }
+    together {
+      (Envoyer un email\nde bienvenue) as UC7
+      (Créer mot de passe\ntemporaire) as UC12
+    }
+  }
+
+  (s'authentifier) as UC0
+}
+
+Admin --> UC1
+Admin --> UC0
+
+UC1 ..> UC2 : <<include>>
+UC3 ..> UC4 : <<include>>
+UC5 ..> UC6 : <<include>>
+UC7 ..> UC12 : <<include>>
+
+UC1 ..> UC3 : <<include>>
+UC3 ..> UC5 : <<include>>
+UC5 ..> UC7 : <<include>>
+
+UC1 ..> UC0 : <<include>>
+
+note right of UC0
+  1ère connexion
+  uniquement pour l'admin
+  ---
+  UC3 et UC5 incluent
+  aussi s'authentifier
+  (non dessiné pour
+  clarté du diagramme)
+end note
+
+@enduml

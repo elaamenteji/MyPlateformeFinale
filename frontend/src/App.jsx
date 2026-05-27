@@ -4,7 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
 import OdooSyncPage from './pages/OdooSyncPage';
-
+import AIChatbot from './components/AIChatbot';
 
 // Importation dynamique (Lazy Loading) pour toutes les pages
 const AdminDashboard       = lazy(() => import('./pages/AdminDashboard'));
@@ -17,19 +17,17 @@ const ResetPassword        = lazy(() => import('./pages/ResetPassword'));
 const ForgotPassword       = lazy(() => import('./pages/ForgotPassword'));
 const ForgotPasswordUser   = lazy(() => import('./pages/ForgotPasswordUser'));
 
-// Ces deux fichiers doivent exister dans src/pages/
 const SuiviProjets         = lazy(() => import('./components/SuiviProjets'));
 const PlaningDatesClés     = lazy(() => import('./components/PlanningDates'));
-const ChangePassword = lazy(() => import('./pages/ChangePassword'));
+const ChangePassword       = lazy(() => import('./pages/ChangePassword'));
 
 const App = () => {
   return (
     <BrowserRouter>
       <AuthProvider>
-        {/* Le fallback est ce qui s'affiche pendant le chargement des composants lazy */}
         <Suspense fallback={<div style={{ padding: 20 }}>Chargement...</div>}>
           <Routes>
-            
+
             {/* ── ROUTES PUBLIQUES ── */}
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
@@ -89,14 +87,19 @@ const App = () => {
                 <ChangePassword />
               </ProtectedRoute>
             } />
+
             <Route path="/odoo-sync" element={
-             <ProtectedRoute allowedRoles={['admin']}>
-               <OdooSyncPage />
+              <ProtectedRoute allowedRoles={['admin']}>
+                <OdooSyncPage />
               </ProtectedRoute>
-} />
+            } />
 
           </Routes>
         </Suspense>
+
+        {/* ✅ Chatbot AI — visible fi kol page */}
+        <AIChatbot />
+
       </AuthProvider>
     </BrowserRouter>
   );

@@ -556,8 +556,7 @@ const PartenaireDashboard = () => {
             {activePage === 'projets'       && <ProjetsPage       token={token} />}
             {activePage === 'kpis'          && <KpisPage          token={token} />}
             {activePage === 'planning' && <PlanningPage token={token} />}
-            {activePage === 'profil'   && <ProfileSection accentColor={C.accent} showPasswordTab={true} />}
-          </div>
+            {activePage === 'profil' && <ProfileSection accentColor={C.accent} showPasswordTab={false} adminOnly={true} />}           </div>
         </div>
       </div>
     </>

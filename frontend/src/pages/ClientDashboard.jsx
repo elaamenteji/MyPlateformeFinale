@@ -481,7 +481,7 @@ const ClientDashboard = () => {
             {activePage === 'dashboard' && <DashboardHome user={user} token={token} onNavigate={setActivePage} />}
             {activePage === 'projets' && <SuiviProjets />}
             {activePage === 'planning' && <PlanningDates />}
-            {activePage === 'profil' && <ProfileSection accentColor={C.accent} showPasswordTab={true} />}
+            {activePage === 'profil' && <ProfileSection accentColor={C.accent} adminOnly={true} />}
           </div>
         </div>
       </div>

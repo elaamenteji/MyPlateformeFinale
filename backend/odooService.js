@@ -1,7 +1,7 @@
 const xmlrpc = require('xmlrpc');
 const path = require('path');
 const pool = require(path.join(__dirname, 'config/db'));
-const { notifyAfterSync } = require('./notificationService'); // ← جديد
+const { notifyAfterSync } = require('./notificationService');
 
 const ODOO_CONFIG = {
   host: '127.0.0.1',
@@ -61,19 +61,13 @@ async function syncMissingOdooIds(uid) {
 
   let fixed = 0;
   for (const user of users) {
-    if (!user.email) continue; // Extra safety guard
-    
+    if (!user.email) continue;
     try {
       const partners = await searchRead(uid, 'res.partner',
         [['email', '=', user.email]], ['id', 'name', 'email']);
-      
       if (partners.length > 0) {
         await pool.query(
-          `UPDATE users 
-           SET odoo_id = $1, 
-               last_sync_at = NOW(), 
-               updated_at = NOW() 
-           WHERE id = $2`,
+          `UPDATE users SET odoo_id=$1, last_sync_at=NOW(), updated_at=NOW() WHERE id=$2`,
           [partners[0].id, user.id]
         );
         fixed++;
@@ -84,6 +78,54 @@ async function syncMissingOdooIds(uid) {
     }
   }
   return fixed;
+}
+
+// ─── SYNC DELETED CONTACTS (Option 1) ────────────────────────
+// Si un contact est supprimé dans Odoo → on le supprime dans la DB
+async function syncDeletedContacts(uid) {
+  try {
+    // Jib kol odoo_ids min Odoo (contacts actifs)
+    const odooContacts = await searchRead(uid, 'res.partner',
+      [['email', '!=', false]],
+      ['id']
+    );
+    const odooIds = odooContacts.map(c => c.id);
+
+    if (odooIds.length === 0) return 0;
+
+    // Jib users fil DB li 3andhom odoo_id
+    const { rows: dbUsers } = await pool.query(
+      `SELECT id, nom, prenom, email, odoo_id 
+       FROM users 
+       WHERE odoo_id IS NOT NULL
+       AND role_id != (SELECT id FROM roles WHERE nom = 'admin' LIMIT 1)`
+    );
+
+    let deleted = 0;
+    for (const user of dbUsers) {
+      // Iza odoo_id moch mawjoud fi Odoo → na7ih
+      if (!odooIds.includes(user.odoo_id)) {
+        try {
+          // Na7i refresh tokens awal
+          await pool.query(`DELETE FROM refresh_tokens WHERE user_id = $1`, [user.id]);
+          // Na7i notifications
+          await pool.query(`DELETE FROM notifications WHERE user_id = $1`, [user.id]);
+          // Na7i logs connexion
+          await pool.query(`DELETE FROM logs_connexion WHERE user_id = $1`, [user.id]);
+          // Na7i el user
+          await pool.query(`DELETE FROM users WHERE id = $1`, [user.id]);
+          deleted++;
+          console.log(`🗑️ User supprimé (Odoo deleted) : ${user.email} (odoo_id=${user.odoo_id})`);
+        } catch (e) {
+          console.error(`❌ Delete user error (${user.email}):`, e.message);
+        }
+      }
+    }
+    return deleted;
+  } catch (e) {
+    console.error('syncDeletedContacts error:', e.message);
+    return 0;
+  }
 }
 
 // ─── SYNC PROJECT_PROJECT ────────────────────────────────────
@@ -255,20 +297,10 @@ async function syncContacts(uid) {
     const nom = parts.slice(1).join(' ') || prenom;
     try {
       const result = await pool.query(
-        `UPDATE users 
-         SET nom = $1, 
-             prenom = $2, 
-             telephone = $3, 
-             last_sync_at = NOW(),
-             updated_at = NOW()
-         WHERE odoo_id = $4`,
+        `UPDATE users SET nom=$1, prenom=$2, telephone=$3, last_sync_at=NOW(), updated_at=NOW() WHERE odoo_id=$4`,
         [nom, prenom, r.phone || r.mobile || null, r.id]
       );
-      
-      // Only count if a row was actually updated
-      if (result.rowCount > 0) {
-        count++;
-      }
+      if (result.rowCount > 0) count++;
     } catch (e) {
       console.error(`Contact sync error (id=${r.id}):`, e.message);
     }
@@ -279,7 +311,15 @@ async function syncContacts(uid) {
 // ─── SYNC ALL ────────────────────────────────────────────────
 async function syncAll() {
   const uid = await authenticate();
-  const results = { odoo_ids_fixed: 0, projects: 0, tasks: 0, purchase_orders: 0, invoices: 0 };
+  const results = {
+    odoo_ids_fixed: 0,
+    deleted_users: 0,  // ← جديد
+    contacts: 0,
+    projects: 0,
+    tasks: 0,
+    purchase_orders: 0,
+    invoices: 0
+  };
 
   // 1. Sync odoo_ids manquants
   try {
@@ -295,19 +335,30 @@ async function syncAll() {
     );
   }
 
-  // ── عدد contacts في Odoo (للعرض فقط) ──
-  let odooContactsCount = 0;
+  // 2. Supprimer users supprimés dans Odoo ← جديد
+  try {
+    results.deleted_users = await syncDeletedContacts(uid);
+    if (results.deleted_users > 0) {
+      console.log(`🗑️ ${results.deleted_users} user(s) supprimé(s) car introuvables dans Odoo`);
+      await pool.query(
+        `INSERT INTO odoo_sync_logs (model, records_synced, status) VALUES ($1,$2,'success')`,
+        ['users.deleted', results.deleted_users]
+      );
+    }
+  } catch (e) {
+    console.warn('syncDeletedContacts error:', e.message);
+  }
+
+  // 3. Contacts count (pour affichage)
   try {
     const contacts = await searchRead(uid, 'res.partner',
-      [['is_company', '=', false], ['email', '!=', false]],
-      ['id']
-    );
-    odooContactsCount = contacts.length;
+      [['is_company', '=', false], ['email', '!=', false]], ['id']);
+    results.contacts = contacts.length;
   } catch (e) {
     console.warn('contacts count error:', e.message);
   }
 
-  // 2. Projects
+  // 4. Projects
   try {
     results.projects = await syncProjects(uid);
     await pool.query(
@@ -321,7 +372,7 @@ async function syncAll() {
     );
   }
 
-  // 3. Tasks
+  // 5. Tasks
   try {
     results.tasks = await syncTasks(uid);
     await pool.query(
@@ -335,7 +386,7 @@ async function syncAll() {
     );
   }
 
-  // 4. Purchase Orders
+  // 6. Purchase Orders
   try {
     results.purchase_orders = await syncPurchaseOrders(uid);
     await pool.query(
@@ -349,7 +400,7 @@ async function syncAll() {
     );
   }
 
-  // 5. Invoices
+  // 7. Invoices
   try {
     results.invoices = await syncInvoices(uid);
     await pool.query(
@@ -363,21 +414,14 @@ async function syncAll() {
     );
   }
 
-  // ✅ 6. Génère notifications après sync
+  // 8. Notifications post-sync
   try {
     await notifyAfterSync();
   } catch (e) {
     console.error('notifyAfterSync error:', e.message);
   }
 
-  return {
-    odoo_ids_fixed: results.odoo_ids_fixed,
-    contacts: odooContactsCount,  // ← جديد
-    projects: results.projects,
-    tasks: results.tasks,
-    purchase_orders: results.purchase_orders,
-    invoices: results.invoices
-  };
+  return results;
 }
 
 // ─── TEST CONNECTION ─────────────────────────────────────────
@@ -389,5 +433,6 @@ async function testConnection() {
 module.exports = {
   syncAll, testConnection, authenticate, searchRead,
   syncContacts, syncProjects, syncTasks,
-  syncPurchaseOrders, syncInvoices, syncMissingOdooIds
+  syncPurchaseOrders, syncInvoices,
+  syncMissingOdooIds, syncDeletedContacts
 };

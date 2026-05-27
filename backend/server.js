@@ -47,7 +47,7 @@ app.use('/api/kpis', kpisRouter);
 app.use('/api/projets', require('./routes/projets'));
 app.use('/api/fournisseur', require('./routes/fournisseur'));
 app.use('/api/partenaire', require('./routes/partenaire'));
-
+app.use('/api/chat', require('./routes/chat'));
 // Vérifier que le serveur et la base de données fonctionnent
 app.get('/api/myplateforme', async (req, res) => {
   try {

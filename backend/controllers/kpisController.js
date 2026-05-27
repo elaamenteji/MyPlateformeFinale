@@ -1,11 +1,13 @@
 // backend/controllers/kpisController.js
 const pool = require('../config/db');
 
+// ✅ TABLE: kpis_departement (mich kpis)
+
 // GET /api/kpis
 const getAll = async (req, res) => {
   try {
     const { departement, periode } = req.query;
-    let query = `SELECT * FROM kpis WHERE 1=1`;
+    let query = `SELECT * FROM kpis_departement WHERE 1=1`;
     const params = [];
     if (departement) { query += ` AND departement = $${params.length+1}`; params.push(departement); }
     if (periode)     { query += ` AND periode = $${params.length+1}`;     params.push(periode); }
@@ -22,7 +24,7 @@ const getAll = async (req, res) => {
 const getPeriodes = async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT DISTINCT periode FROM kpis ORDER BY periode DESC`
+      `SELECT DISTINCT periode FROM kpis_departement ORDER BY periode DESC`
     );
     res.json({ success: true, data: rows.map(r => r.periode) });
   } catch (err) {
@@ -38,7 +40,7 @@ const create = async (req, res) => {
     if (!departement || !indicateur || valeur === undefined || !periode)
       return res.status(400).json({ success: false, message: 'Champs requis manquants.' });
     const { rows } = await pool.query(
-      `INSERT INTO kpis (departement, indicateur, valeur, unite, periode)
+      `INSERT INTO kpis_departement (departement, indicateur, valeur, unite, periode)
        VALUES ($1, $2, $3, $4, $5) RETURNING *`,
       [departement, indicateur, Number.parseFloat(valeur), unite || '', periode]
     );
@@ -55,7 +57,7 @@ const update = async (req, res) => {
     const { id } = req.params;
     const { departement, indicateur, valeur, unite, periode } = req.body;
     const { rows } = await pool.query(
-      `UPDATE kpis SET departement=$1, indicateur=$2, valeur=$3, unite=$4, periode=$5, updated_at=NOW()
+      `UPDATE kpis_departement SET departement=$1, indicateur=$2, valeur=$3, unite=$4, periode=$5, updated_at=NOW()
        WHERE id=$6 RETURNING *`,
       [departement, indicateur, Number.parseFloat(valeur), unite || '', periode, id]
     );
@@ -71,7 +73,7 @@ const update = async (req, res) => {
 const remove = async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `DELETE FROM kpis WHERE id=$1 RETURNING id`, [req.params.id]
+      `DELETE FROM kpis_departement WHERE id=$1 RETURNING id`, [req.params.id]
     );
     if (!rows.length) return res.status(404).json({ success: false, message: 'KPI introuvable.' });
     res.json({ success: true, message: 'KPI supprimé.' });
