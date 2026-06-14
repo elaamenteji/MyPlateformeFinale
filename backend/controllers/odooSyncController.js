@@ -108,10 +108,10 @@ const createFromOdoo = async (req, res) => {
     ).join('');
     const hashed = await bcrypt.hash(password, 12);
 
-    // Créer user fil DB
+    // Créer user fil DB — depuis Odoo : actif directement (contact déjà vérifié)
     const result = await pool.query(`
-      INSERT INTO users 
-        (nom, prenom, email, mot_de_passe, role_id, statut, 
+      INSERT INTO users
+        (nom, prenom, email, mot_de_passe, role_id, statut,
          telephone, odoo_id, last_sync_at, must_change_password)
       VALUES ($1, $2, $3, $4, $5, 'actif', $6, $7, NOW(), true)
       RETURNING id, nom, prenom, email, role_id
@@ -130,7 +130,7 @@ const createFromOdoo = async (req, res) => {
 
     res.json({
       success: true,
-      message: ` Compte créé pour ${prenom} ${nom}. Email envoyé à ${email}`,
+      message: `Compte créé pour ${prenom} ${nom}. Email envoyé à ${email}`,
       data: newUser,
     });
 

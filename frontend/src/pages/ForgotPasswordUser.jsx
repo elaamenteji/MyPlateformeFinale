@@ -74,7 +74,7 @@ const ForgotPasswordUser = () => {
                     </svg>
                     <input
                       type="email"
-                      placeholder="votre@mitech.tn"
+                      placeholder="votre email"
                       value={email}
                       onChange={e => setEmail(e.target.value)}
                       required

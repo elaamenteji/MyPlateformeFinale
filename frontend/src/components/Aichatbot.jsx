@@ -22,11 +22,69 @@ const C = {
 };
 
 const SUGGESTIONS = {
-  default:     ["C'est quoi MyPlatforme ?", "Comment se connecter ?", "Comment créer un compte ?"],
-  admin:       ["Comment bloquer un utilisateur ?", "Comment synchroniser Odoo ?", "C'est quoi le Recovery Key ?"],
-  client:      ["Que veut dire 'at_risk' ?", "Comment voir mes tâches ?", "Comment consulter mon planning ?"],
-  fournisseur: ["Comment exporter en PDF ?", "Que veut dire 'not_paid' ?", "Comment voir mon historique ?"],
-  partenaire:  ["Comment consulter les KPIs ?", "Comment voir les projets ?", "Comment filtrer par période ?"],
+  default: {
+    titre: '💬 Questions fréquentes',
+    questions: [
+      "C'est quoi MyPlatforme ?",
+      "C'est quoi Mitech Tunisie ?",
+      "Comment se connecter ?",
+      "Quels sont les rôles disponibles ?",
+      "Comment créer un compte ?",
+      "Qui peut accéder à la plateforme ?",
+    ],
+  },
+  admin: {
+    titre: '⚙️ Administration',
+    questions: [
+      "Comment créer un utilisateur ?",
+      "Comment bloquer un compte ?",
+      "Comment synchroniser Odoo ?",
+      "C'est quoi le Recovery Key ?",
+      "Comment réinitialiser un mot de passe ?",
+      "Comment voir les logs de connexion ?",
+    ],
+  },
+  client: {
+    titre: '📁 Suivi de vos projets',
+    questions: [
+      "Comment voir mes projets ?",
+      "Que veut dire 'at_risk' ?",
+      "Que veut dire 'off_track' ?",
+      "Comment voir mes tâches ?",
+      "Comment consulter mon planning ?",
+      "Que veut dire 'done' pour un projet ?",
+    ],
+  },
+  fournisseur: {
+    titre: '🛒 Commandes & Factures',
+    questions: [
+      "Comment voir mes commandes ?",
+      "Comment voir mes factures ?",
+      "Que veut dire 'not_paid' ?",
+      "Que veut dire 'in_payment' ?",
+      "Comment exporter en PDF ?",
+      "Comment voir mon historique comptable ?",
+    ],
+  },
+  partenaire: {
+    titre: '📊 Projets & KPIs',
+    questions: [
+      "Comment voir tous les projets ?",
+      "Comment consulter les KPIs ?",
+      "Comment filtrer par période ?",
+      "Que veut dire 'on_track' ?",
+      "Comment voir les tâches d'un projet ?",
+      "Comment voir les statistiques globales ?",
+    ],
+  },
+};
+
+const WELCOME = {
+  default:     (p)    => `Bonjour${p ? ` **${p}**` : ''} ! 👋 Je suis l'assistant AI de **MyPlatforme** — Mitech Tunisie.\n\nJe peux vous aider à comprendre la plateforme et ses fonctionnalités.`,
+  admin:       (p)    => `Bonjour **${p}** ! 👋\n\nJe suis votre assistant d'administration.\nJe peux vous aider avec la **gestion des utilisateurs**, la **synchronisation Odoo**, les **KPIs** et plus encore.`,
+  client:      (p)    => `Bonjour **${p}** ! 👋\n\nJe suis votre assistant projet.\nJe peux vous aider à suivre vos **projets**, vos **tâches** et votre **planning**.`,
+  fournisseur: (p)    => `Bonjour **${p}** ! 👋\n\nJe suis votre assistant commercial.\nJe peux vous aider avec vos **commandes**, vos **factures** et votre **historique comptable**.`,
+  partenaire:  (p)    => `Bonjour **${p}** ! 👋\n\nJe suis votre assistant stratégique.\nJe peux vous aider à consulter les **projets**, les **KPIs** et les **performances** de Mitech Tunisie.`,
 };
 
 function formatMessage(text) {
@@ -102,14 +160,13 @@ export default function AIChatbot() {
   const messagesEndRef = useRef(null);
   const inputRef       = useRef(null);
 
-  const role        = user?.role || 'default';
-  const suggestions = SUGGESTIONS[role] || SUGGESTIONS.default;
+  const role     = user?.role || 'default';
+  const roleData = SUGGESTIONS[role] || SUGGESTIONS.default;
 
   useEffect(() => {
     if (open && messages.length === 0) {
-      const welcome = user
-        ? `Bonjour **${user.prenom}** ! 👋 Je suis l'assistant AI de MyPlatforme.\n\nPosez-moi n'importe quelle question sur la plateforme !`
-        : `Bonjour ! 👋 Je suis l'assistant AI de **MyPlatforme** — Mitech Tunisie.\n\nComment puis-je vous aider ?`;
+      const prenom  = user?.prenom || '';
+      const welcome = (WELCOME[role] || WELCOME.default)(prenom);
       setMessages([{ role:'assistant', content:welcome, time:Date.now() }]);
     }
     if (open) {
@@ -148,10 +205,15 @@ export default function AIChatbot() {
         ...prev.slice(0, -1),
         { role:'assistant', content: data.reply, time:Date.now() },
       ]);
-    } catch {
+    } catch (err) {
+      console.error('❌ Chatbot error:', err);
+      // Affiche le message réel du backend si disponible
+      const errMsg = err.response?.data?.reply
+        || (err.code === 'ERR_NETWORK' ? '🔌 Serveur backend non démarré. Lancez : cd backend && npm start' : null)
+        || `❌ Erreur: ${err.message}`;
       setMessages(prev => [
         ...prev.slice(0, -1),
-        { role:'assistant', content:'Désolé, une erreur s\'est produite. Vérifiez que le serveur est démarré.', time:Date.now() },
+        { role:'assistant', content: errMsg, time:Date.now() },
       ]);
     } finally {
       setLoading(false);
@@ -182,15 +244,20 @@ export default function AIChatbot() {
       `}</style>
 
       {/* Bubble flottante */}
-      <div onClick={() => setOpen(o => !o)} style={{
-        position:'fixed', bottom:28, right:28, zIndex:9999,
-        width:52, height:52, borderRadius:'50%',
-        background:`linear-gradient(135deg, ${C.accent}, #8b5cf6)`,
-        display:'flex', alignItems:'center', justifyContent:'center',
-        cursor:'pointer', boxShadow:'0 4px 20px rgba(99,102,241,0.5)',
-        animation: !open ? 'pulse 2.5s ease infinite' : 'none',
-        transition:'transform 0.2s',
-      }}
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-label={open ? 'Fermer le chatbot' : 'Ouvrir le chatbot'}
+        style={{
+          position:'fixed', bottom:28, right:28, zIndex:9999,
+          width:52, height:52, borderRadius:'50%',
+          background:`linear-gradient(135deg, ${C.accent}, #8b5cf6)`,
+          display:'flex', alignItems:'center', justifyContent:'center',
+          cursor:'pointer', boxShadow:'0 4px 20px rgba(99,102,241,0.5)',
+          animation: open ? 'none' : 'pulse 2.5s ease infinite',
+          transition:'transform 0.2s',
+          border:'none', padding:0,
+        }}
         onMouseEnter={e => e.currentTarget.style.transform='scale(1.08)'}
         onMouseLeave={e => e.currentTarget.style.transform='scale(1)'}
       >
@@ -205,7 +272,7 @@ export default function AIChatbot() {
             border:'2px solid #fff',
           }}>{unread}</div>
         )}
-      </div>
+      </button>
 
       {/* Fenêtre chat */}
       {open && (
@@ -253,20 +320,26 @@ export default function AIChatbot() {
 
           {/* Messages */}
           <div style={{ flex:1, overflowY:'auto', padding:'16px 12px', display:'flex', flexDirection:'column' }}>
-            {messages.map((msg, i) => <Message key={i} msg={msg}/>)}
+            {messages.map((msg) => <Message key={msg.time + msg.role} msg={msg}/>)}
 
             {messages.length === 1 && (
-              <div style={{ marginTop:4, marginBottom:8 }}>
-                <div style={{ fontSize:10, color:C.txtMute, marginBottom:6, fontWeight:600, paddingLeft:36 }}>
-                  Suggestions :
+              <div style={{ marginTop:4, marginBottom:8, paddingLeft:36 }}>
+                <div style={{
+                  fontSize:10, color:C.txtMute, marginBottom:8,
+                  fontWeight:700, textTransform:'uppercase', letterSpacing:'0.5px',
+                }}>
+                  {roleData.titre}
                 </div>
-                <div style={{ display:'flex', flexDirection:'column', gap:6, paddingLeft:36 }}>
-                  {suggestions.map((s, i) => (
-                    <button key={i} className="sug-btn" onClick={() => sendMessage(s)} style={{
-                      textAlign:'left', padding:'7px 12px', fontSize:11.5,
+                <div style={{
+                  display:'grid', gridTemplateColumns:'1fr 1fr', gap:6,
+                }}>
+                  {roleData.questions.map((s) => (
+                    <button key={s} className="sug-btn" onClick={() => sendMessage(s)} style={{
+                      textAlign:'left', padding:'8px 10px', fontSize:11,
                       background:C.surface, border:`1px solid ${C.border}`,
                       borderRadius:10, cursor:'pointer', color:C.txtMid,
                       transition:'all 0.15s', fontFamily:'inherit',
+                      lineHeight:1.4,
                     }}>{s}</button>
                   ))}
                 </div>

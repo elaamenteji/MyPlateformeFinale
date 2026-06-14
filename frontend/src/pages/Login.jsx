@@ -83,7 +83,7 @@ const handleForgotPassword = async () => {
               <label style={{ fontSize: 13, color: '#475569', display: 'block', marginBottom: 8 }}>Adresse e-mail</label>
               <div style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid #cbd5e1', paddingBottom: 8, gap: 10 }}>
                 <Mail size={16} color="#94a3b8" style={{ flexShrink: 0 }}/>
-                <input type="email" placeholder="votre@mitech.tn" value={email} onChange={e => setEmail(e.target.value)} required
+                <input type="email" placeholder="votre@gmail.com" value={email} onChange={e => setEmail(e.target.value)} required
                   style={{ flex: 1, border: 'none', outline: 'none', fontSize: 14, color: '#0f172a', background: 'transparent' }} />
               </div>
             </div>

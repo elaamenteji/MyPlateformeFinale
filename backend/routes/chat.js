@@ -6,10 +6,6 @@ const express = require('express');
 const router  = express.Router();
 const Groq    = require('groq-sdk');
 
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY,
-});
-
 // ── System Prompt complet mte3 el projet ─────────────────────
 const SYSTEM_PROMPT = `Tu es l'assistant AI officiel de MyPlatforme — la plateforme de gestion intégrée de Mitech Tunisie (filiale du Gruppo Mastrotto).
 
@@ -89,6 +85,14 @@ Application web multi-rôles développée avec React + Node.js + PostgreSQL + sy
 
 // POST /api/chat
 router.post('/', async (req, res) => {
+  // ── Vérif clé API avant tout ──────────────────────────────
+  if (!process.env.GROQ_API_KEY) {
+    return res.status(500).json({
+      success: false,
+      reply: '⚠️ Clé API Groq manquante. Ajoutez GROQ_API_KEY dans le fichier .env',
+    });
+  }
+
   try {
     const { message, history = [], userRole, userName } = req.body;
 
@@ -96,9 +100,11 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Message requis.' });
     }
 
+    // Instanciation ici (pas au chargement du module) → clé toujours fraîche
+    const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+
     // Construire l'historique des messages
     const messages = [
-      // Contexte utilisateur si connecté
       ...(userName ? [{
         role: 'user',
         content: `[Contexte: Je suis ${userName}, connecté en tant que ${userRole || 'utilisateur'}]`,
@@ -106,14 +112,7 @@ router.post('/', async (req, res) => {
         role: 'assistant',
         content: `Compris ! Je vous assiste, ${userName.split(' ')[0]}.`,
       }] : []),
-
-      // Historique conversation (max 10 derniers messages)
-      ...history.slice(-10).map(m => ({
-        role: m.role,
-        content: m.content,
-      })),
-
-      // Message actuel
+      ...history.slice(-10).map(m => ({ role: m.role, content: m.content })),
       { role: 'user', content: message },
     ];
 
@@ -133,25 +132,32 @@ router.post('/', async (req, res) => {
     res.json({ success: true, reply });
 
   } catch (err) {
-    console.error('❌ Chat API error:', err.message);
+    console.error('❌ Chat API error — status:', err.status, '| message:', err.message);
 
-    if (!process.env.GROQ_API_KEY) {
+    if (err.status === 401) {
       return res.status(500).json({
         success: false,
-        reply: 'Clé API Groq manquante. Ajoutez GROQ_API_KEY dans le fichier .env',
+        reply: '🔑 Clé API Groq invalide ou expirée. Vérifiez GROQ_API_KEY dans le fichier .env',
       });
     }
 
     if (err.status === 429) {
       return res.status(429).json({
         success: false,
-        reply: 'Limite de requêtes atteinte. Veuillez réessayer dans quelques secondes.',
+        reply: '⏳ Limite de requêtes Groq atteinte. Réessayez dans quelques secondes.',
+      });
+    }
+
+    if (err.status === 404) {
+      return res.status(500).json({
+        success: false,
+        reply: '🤖 Modèle AI introuvable. Contactez l\'administrateur.',
       });
     }
 
     res.status(500).json({
       success: false,
-      reply: 'Erreur serveur. Vérifiez que le serveur est démarré et la clé API configurée.',
+      reply: `❌ Erreur: ${err.message || 'Vérifiez que le serveur backend est démarré.'}`,
     });
   }
 });

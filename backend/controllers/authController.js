@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt    = require('jsonwebtoken');
 const pool   = require('../config/db');
 const { sendResetLinkEmail, sendWelcomeEmail } = require('../config/mailer');
-const crypto = require('crypto');
+const crypto = require('node:crypto');
 require('dotenv').config();
 
 const signAccess = (payload) =>
@@ -304,7 +304,7 @@ exports.createUserWithMail = async (req, res) => {
     const hash = await bcrypt.hash(motDePasseOriginal, 12);
     const result = await pool.query(
       `INSERT INTO users (nom, prenom, email, mot_de_passe, role_id, statut, must_change_password)
-       VALUES ($1, $2, $3, $4, $5, 'actif', true)
+       VALUES ($1, $2, $3, $4, $5, 'inactif', true)
        RETURNING id, nom, prenom, email, role_id`,
       [nom, prenom, email.toLowerCase().trim(), hash, role_id]
     );

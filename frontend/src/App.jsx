@@ -6,7 +6,7 @@ import Login from './pages/Login';
 import OdooSyncPage from './pages/OdooSyncPage';
 import AIChatbot from './components/AIChatbot';
 
-// Importation dynamique (Lazy Loading) pour toutes les pages
+// Importation dynamique (Lazy Loading)
 const AdminDashboard       = lazy(() => import('./pages/AdminDashboard'));
 const ClientDashboard      = lazy(() => import('./pages/ClientDashboard'));
 const FournisseurDashboard = lazy(() => import('./pages/FournisseurDashboard'));
@@ -16,9 +16,7 @@ const SetupRecoveryKey     = lazy(() => import('./pages/SetupRecoveryKey'));
 const ResetPassword        = lazy(() => import('./pages/ResetPassword'));
 const ForgotPassword       = lazy(() => import('./pages/ForgotPassword'));
 const ForgotPasswordUser   = lazy(() => import('./pages/ForgotPasswordUser'));
-
 const SuiviProjets         = lazy(() => import('./components/SuiviProjets'));
-const PlaningDatesClés     = lazy(() => import('./components/PlanningDates'));
 const ChangePassword       = lazy(() => import('./pages/ChangePassword'));
 
 const App = () => {
@@ -29,11 +27,11 @@ const App = () => {
           <Routes>
 
             {/* ── ROUTES PUBLIQUES ── */}
-            <Route path="/" element={<Landing />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/"                    element={<Landing />} />
+            <Route path="/login"               element={<Login />} />
+            <Route path="/forgot-password"     element={<ForgotPassword />} />
             <Route path="/forgot-password-user" element={<ForgotPasswordUser />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/reset-password"      element={<ResetPassword />} />
 
             {/* ── ROUTES ADMIN ── */}
             <Route path="/setup-recovery-key" element={
@@ -41,7 +39,6 @@ const App = () => {
                 <SetupRecoveryKey />
               </ProtectedRoute>
             } />
-
             <Route path="/admin" element={
               <ProtectedRoute roles={['admin']}>
                 <AdminDashboard />
@@ -54,16 +51,9 @@ const App = () => {
                 <ClientDashboard />
               </ProtectedRoute>
             } />
-
             <Route path="/client/suivi" element={
               <ProtectedRoute roles={['client']}>
                 <SuiviProjets />
-              </ProtectedRoute>
-            } />
-
-            <Route path="/client/planning" element={
-              <ProtectedRoute roles={['client']}>
-                <PlaningDatesClés />
               </ProtectedRoute>
             } />
 
@@ -88,8 +78,9 @@ const App = () => {
               </ProtectedRoute>
             } />
 
+            {/* ── ROUTE ODOO SYNC ── */}
             <Route path="/odoo-sync" element={
-              <ProtectedRoute allowedRoles={['admin']}>
+              <ProtectedRoute roles={['admin']}>
                 <OdooSyncPage />
               </ProtectedRoute>
             } />
@@ -97,7 +88,7 @@ const App = () => {
           </Routes>
         </Suspense>
 
-        {/* ✅ Chatbot AI — visible fi kol page */}
+        {/* Chatbot AI — visible fi kol page */}
         <AIChatbot />
 
       </AuthProvider>
